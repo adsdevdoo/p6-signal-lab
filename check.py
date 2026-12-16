@@ -5,8 +5,8 @@ import re
 from html.parser import HTMLParser
 
 base = Path(__file__).resolve().parent
-public = {"index.html", "style.css", "pulse.svg", "lab.js", ".nojekyll"}
-expected = {"README.md", "check.py"} | {"docs/"+name for name in public}
+public = {"index.html", "style.css", "pulse.svg", "lab.js", "physics.js", ".nojekyll"}
+expected = {"README.md", "check.py", "test-models.cjs"} | {"docs/"+name for name in public}
 files = set(subprocess.check_output(["git","ls-files","--cached","--others","--exclude-standard"],cwd=base,text=True).splitlines())
 assert files == expected, files ^ expected
 for name in files:
@@ -28,8 +28,8 @@ class Page(HTMLParser):
         if tag == "a":
             assert a["href"].startswith(("#","https://"))
 Page().feed((base/"docs/index.html").read_text(encoding="utf-8"))
-assert {"id","noise","line"} <= ids
-js=(base/"docs/lab.js").read_text(encoding="utf-8")
+assert {"id","noise","line","crosstalk","ground"} <= ids
+js="\n".join((base/"docs"/name).read_text(encoding="utf-8") for name in public if name.endswith(".js"))
 assert set(re.findall(r"\$\('([a-zA-Z0-9]+)'\)",js)) <= ids
 assert not re.search(r'\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|eval)\b',js)
 print("Verified",len(files),"files and",len(ids),"unique page IDs")

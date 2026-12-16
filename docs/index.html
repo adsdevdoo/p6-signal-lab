@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Три интерактивных опыта с шиной Pentium Pro. Выберите вход BR#, добавьте помеху и согласуйте линию передачи.">
+<meta name="description" content="Пять интерактивных опытов с сигналами шины. Проверьте выбор ID, помехи при считывании, отражения, наводки между дорожками и смещение земли.">
 <meta name="theme-color" content="#0d2236">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>P6 Signal Lab · Сигналы процессорной шины</title>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="pulse.svg" type="image/svg+xml">
+<script src="physics.js" defer></script>
 <script src="lab.js" defer></script>
 </head>
 <body>
 <header><div class="wrap mast">
 <a class="brand" href="#id"><img src="pulse.svg" width="36" height="36" alt="">P6 <span>Signal Lab</span></a>
-<nav aria-label="Опыты"><a href="#id">ID процессоров</a><a href="#noise">Помехи</a><a href="#line">Импеданс</a></nav>
+<nav aria-label="Опыты"><a href="#id">ID процессоров</a><a href="#noise">Выборка</a><a href="#line">Импеданс</a><a href="#crosstalk">Наводки</a><a href="#ground">Земля</a></nav>
 <a class="repo" href="https://github.com/adsdevdoo/p6-signal-lab" target="_blank" rel="noreferrer">GitHub ↗</a></div></header>
 <main class="wrap">
 <div class="eyebrow"><span id="number"></span><span>Учебная модель</span></div>
@@ -66,6 +67,76 @@
 <details open><summary>Как подобрать нагрузку?</summary>
 <p>Установите R равным Z₀. На согласованной нагрузке отражение исчезнет. Волновое сопротивление дорожки зависит от её ширины и толщины, материала изоляции и расстояния до опорного слоя. Обычным омметром вы измерите сопротивление меди постоянному току.</p>
 <p>Коэффициент отражения по напряжению Γ = (R − Z₀) / (R + Z₀). Проценты относятся к амплитуде. Здесь линия без потерь, нагрузка чисто резистивная, источник согласован. <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/max3406-max3408.pdf#page=4" target="_blank" rel="noreferrer">Формула в документации Analog Devices</a>.</p></details>
+</section>
+<section id="crosstalk" hidden>
+<h1>Как дорожки влияют друг на друга</h1>
+<p class="lead">По дорожке A идёт импульс. На соседнюю B сигнал не подаётся. Раздвиньте дорожки или укоротите параллельный участок и сравните наводку на обоих концах B.</p>
+<div class="buttons">
+<button data-cross="0.2,90,0.8">Близко</button><button data-cross="0.8,90,0.8">Шире зазор</button><button data-cross="0.2,15,0.8">Короткий участок</button><button data-cross="0.2,90,2.4">Медленный фронт</button>
+<button class="compare" id="pinCross">Зафиксировать графики</button>
+</div>
+<div class="sliders">
+<label>Зазор по краям<output id="gapOut" for="gap"></output><input id="gap" type="range" min="0.1" max="1.5" step="0.05" value="0.2"></label>
+<label>Длина участка<output id="lengthOut" for="coupled"></output><input id="coupled" type="range" min="0" max="160" step="1" value="90"></label>
+<label>Длительность фронта<output id="edgeOut" for="edge"></output><input id="edge" type="range" min="0.2" max="2.5" step="0.05" value="0.8"></label>
+</div>
+<figure class="instrument bench">
+<div class="device">
+<h2>Параллельный участок</h2>
+<canvas class="diagram" id="tracks" role="img" aria-label="Две дорожки с изменяемым зазором и общей длиной"></canvas>
+<div class="meters">
+<div>Ближний конец B <b id="nextPeak"></b></div>
+<div>Дальний конец B <b id="farPeak"></b></div>
+</div>
+<label class="toggle"><input type="checkbox" id="balanced">Одинаковые скорости мод</label>
+</div>
+<div class="display">
+<canvas class="traces" id="crossScope" tabindex="0" aria-label="Напряжение на дорожке A и на обоих концах B. Стрелки влево и вправо перемещают курсор."></canvas>
+<figcaption id="crossCaption"></figcaption>
+</div>
+</figure>
+<div class="outcome" aria-live="polite"><strong id="crossResult"></strong><span id="crossNote"></span></div>
+<details><summary>Почему на концах B разные импульсы?</summary>
+<p>Электрическое и магнитное поля связывают дорожки. Отклик удобно разделить на две волны, или моды. В чётной моде напряжения на дорожках меняются в одну сторону, в нечётной — в противоположные. Если моды приходят к дальнему концу в разное время, на B возникает короткий импульс. Включите одинаковые скорости и проверьте, что осталось на ближнем конце.</p>
+<p>Ближнюю наводку называют NEXT, дальнюю — FEXT. На длинном участке ближняя наводка может перестать расти по амплитуде, хотя её длительность продолжит меняться. На графиках показаны абсолютные пики и мгновенные напряжения со знаком. Обе кривые B имеют общий масштаб.</p>
+<p>Две линии без потерь имеют по 50 Ом на обоих концах. Источник A даёт 2 В до последовательного сопротивления, то есть 1 В в согласованную линию. Базовая задержка 6 пс/мм. Связь задана условной зависимостью k<sub>L</sub> = 0,32 exp(−зазор / 0,45 мм). k<sub>C</sub> равен 0,7 k<sub>L</sub> или k<sub>L</sub> для одинаковых скоростей. Расчёт учитывает отражения мод. Для реальной платы параметры зависят от стека и формы проводников.</p>
+<p><a href="https://www.polarinstruments.com/support/si/AP8164.html" target="_blank" rel="noreferrer">Polar Instruments о ближней и дальней наводке</a></p>
+</details>
+</section>
+<section id="ground" hidden>
+<h1>Почему меняется потенциал земли</h1>
+<p class="lead">Несколько выходов переключаются через общий проводник земли. Его напряжение меняется вместе с током. Посмотрите, как это влияет на приёмник с постоянным входом 1,2 В.</p>
+<div class="buttons">
+<button data-return="8,1,0.6,0">Одновременно</button><button data-return="8,1,0.6,1">По очереди</button><button data-return="8,0.2,0.6,0">Малая индуктивность</button><button data-return="8,1,1.8,0">Медленный фронт</button>
+<button class="compare" id="pinGround">Зафиксировать графики</button>
+</div>
+<div class="sliders">
+<label>Выходов по 20 мА<output id="countOut" for="count"></output><input id="count" type="range" min="1" max="12" step="1" value="8"></label>
+<label>Индуктивность земли<output id="indOut" for="inductance"></output><input id="inductance" type="range" min="0" max="1.5" step="0.05" value="1"></label>
+<label>Длительность фронта<output id="slewOut" for="slew"></output><input id="slew" type="range" min="0.4" max="2.5" step="0.05" value="0.6"></label>
+</div>
+<figure class="instrument bench">
+<div class="device">
+<h2>Общий путь тока</h2>
+<canvas class="diagram" id="returnPath" role="img" aria-label="Ток от выходов через общую индуктивность и сопротивление в землю"></canvas>
+<div class="meters">
+<div>Пик смещения GND <b id="groundPeak"></b></div>
+<div>Минимум на входе <b id="inputLow"></b></div>
+</div>
+<label class="toggle"><input type="checkbox" id="stagger">Сдвигать выходы на 0,2 нс</label>
+</div>
+<div class="display">
+<canvas class="traces" id="groundScope" tabindex="0" aria-label="Ток, смещение локальной земли и напряжение у приёмника. Стрелки влево и вправо перемещают курсор."></canvas>
+<figcaption id="groundCaption"></figcaption>
+</div>
+</figure>
+<div class="outcome" aria-live="polite"><strong id="groundResult"></strong><span id="groundNote"></span></div>
+<details><summary>Как ток влияет на вход приёмника?</summary>
+<p>Смещение локальной земли относительно общей определяется формулой U = R·I + L·dI/dt. На нарастающем фронте ток создаёт положительный выброс. При спаде индуктивная часть меняет знак. На полке остаётся только падение напряжения на сопротивлении 25 мОм.</p>
+<p>У каждого выхода ток меняется от 0 до 20 мА по половине периода косинуса. Параметр фронта задаёт время перехода от 0 до 100%. При сдвиге соседних выходов на 0,2 нс максимум суммарного тока сохраняется, а скорость его изменения может уменьшиться.</p>
+<p>На входе относительно общей земли фиксированы 1,2 В. Из них вычитается напряжение локальной земли. Пунктиром показан условный порог 0,9 В относительно локальной земли. Пересечение порога указывает на риск ошибки. Реальная выборка, ограничители входа, развязка питания и распределённые параметры здесь не моделируются.</p>
+<p><a href="https://www.ti.com/lit/an/szza038b/szza038b.pdf" target="_blank" rel="noreferrer">Texas Instruments о помехах при одновременном переключении</a></p>
+</details>
 </section>
 <footer><span>Условные данные · расчёт в браузере</span><a href="#noise" id="next"></a></footer>
 </main>

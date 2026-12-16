@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const all = s => [...document.querySelectorAll(s)];
 const fmt = (n, p = 2) => n.toFixed(p).replace('.', ',').replace('-', '−');
-const tabs = ['id', 'noise', 'line'];
+const tabs = ['id', 'noise', 'line', 'crosstalk', 'ground'];
 const ids = [0, 3, 2, 1, null];
 let pins = [0, 3];
 
@@ -127,18 +127,189 @@ $('match').onclick=()=>{$('r').value=$('z').value;reflect()};
 all('[data-ohms]').forEach(b=>b.onclick=()=>{[$('z').value,$('r').value]=b.dataset.ohms.split(',');reflect()});
 $('z').oninput=$('r').oninput=reflect;
 
+const blue='#7bcbff', gold='#ffb956', mint='#60e3bd';
+const number=id=>Number($(id).value);
+const crossView={id:'crossScope',caption:'crossCaption',button:'pinCross',values:null,cursor:null};
+const groundView={id:'groundScope',caption:'groundCaption',button:'pinGround',values:null,cursor:null};
+
+function tracks(gap,length) {
+  const {w,h,c,path,label}=scope('tracks');
+  const mid=w/2, a=19, b=w-8, top=29, low=h-24;
+  const run=(b-a-24)*length/160, left=(a+b-run)/2,right=left+run;
+  const y=top+21+gap*17;
+  c.fillStyle='#18455a';
+  c.fillRect(left,top-8,run,y-top+16);
+  label(a,top-13,'A  →',blue);label(b,top-13,length+' мм','#d7ebf7','right');
+  path([[a,top],[b,top]],blue,4);
+  path([[a,low],[left, y],[right,y],[b,low]],mint,4);
+  for (const [x,col] of [[a,gold],[b,mint]]) {
+    c.fillStyle=col;c.beginPath();c.arc(x,low,5,0,Math.PI*2);c.fill();
+  }
+  label(0,low+4,'B',mint);
+  label(mid+5,(top+y)/2+4,fmt(gap)+' мм','#fff','center');
+  label(3,h-3,'Ближний',gold);label(w,h-3,'Дальний',mint,'right');
+}
+
+function returnPath(count,inductance,stagger) {
+  const {w,h,c,path,label}=scope('returnPath'),m=w/2;
+  for(let i=0;i<count;i++){
+    const x=count===1?m:7+i*(w-14)/(count-1);
+    const y=stagger?5+i*10/Math.max(1,count-1):7;
+    c.fillStyle=blue;c.fillRect(x-3,y,6,6);
+    path([[x,y+6],[x,28],[m,28]],blue,1.4);
+  }
+  path([[m,28],[m,41]],gold,2);
+  if(inductance>0) {
+    c.beginPath();c.moveTo(m,41);c.strokeStyle=gold;c.lineWidth=2;
+    for(let i=0;i<4;i++)c.arc(m,45+8*i,4,-Math.PI/2,Math.PI/2);
+    c.stroke();
+  } else path([[m,41],[m,73]],gold,2);
+  path([[m,73],[m,76],[m-4,79],[m+4,83],[m-4,87],[m+4,91],[m,94],[m,h-9]],mint,2);
+  for(let i=0;i<3;i++)path([[m-11+i*4,h-9+4*i],[m+11-i*4,h-9+4*i]],mint,1.7);
+  label(m-10,49,'GND',gold,'right');
+  label(m-10,63,'чипа',gold,'right');
+  label(m+10,61,fmt(inductance)+' нГн',gold);
+  label(m+10,90,'25 мОм',mint);
+}
+
+function plotView(view) {
+  const {id,current,reference,cursor}=view;
+  const {w,h,c,path,label}=scope(id), {steps,end}=SignalModels;
+  const cross=view===crossView;
+  const left=40,right=w-16, row=(h-23)/3;
+  const x=i=>left+(right-left)*i/steps;
+  const at=cursor??current.at[1];
+  const peak=j=>Math.max(current.peaks[j],reference?.peaks[j]||0);
+  const bound=n=>[1,2,5,10,20,30,50,75,100,125,150,200,250,300,400,500,600,800,1000,1500,2000].find(b=>b>=n);
+  const lim=bound(cross?Math.max(peak(1),peak(2)):peak(1));
+  const scales=cross?[[0,1100],[-lim,lim],[-lim,lim]]:[[0,bound(peak(0))],[-lim,lim],[Math.min(600,1200-lim),Math.max(1500,1200+lim)]];
+  const lines=cross?['A · у источника','B · ближний конец','B · дальний конец']:['Общий ток','Смещение GND','Вход приёмника'];
+  c.font='12px Segoe UI, sans-serif';
+  for(let t=0;t<=end;t+=w<450?3:1){
+    const pos=x(t*steps/end);
+    path([[pos,21],[pos,h-23]],'#27445c',1);
+    label(pos,h-5,String(t),'#b8d5e9','center');
+  }
+  label(4,h-5,'нс');
+  scales.forEach(([lo,hi],j)=>{
+    const color=[blue,gold,mint][j], top=j*row+23, bottom=(j+1)*row-5;
+    const y=v=>bottom-(v-lo)/(hi-lo)*(bottom-top);
+    const unit=!cross&&j===0?' мА':' мВ';
+    c.fillStyle='#10283fe6'; c.fillRect(0,j*row,w,19);
+    label(3,j*row+14,lines[j],color);
+    label(w-3,j*row+14,fmt(current.waves[j][at],1)+unit,color,'right');
+    for(const v of (lo<0 && j===1?[lo,0,hi]:[lo,hi])){
+      path([[left,y(v)],[right,y(v)]],v===0?'#4d6f87':'#233e56',1);
+      label(left-6,y(v)+4,String(v),'#acc7dc','right');
+    }
+    if(!cross && j===2) {
+      c.setLineDash([4,4]);path([[left,y(900)],[right,y(900)]],'#ffad7c',1.4);c.setLineDash([]);
+      if(y(900)-y(hi)>12&&y(lo)-y(900)>12)label(left-6,y(900)+4,'900','#ffad7c','right');
+    }
+    function trace(wave,ink,width){
+      c.beginPath();c.strokeStyle=ink;c.lineWidth=width;c.lineJoin='round';
+      for(let i=0;i<=steps;i++)c.lineTo(x(i),y(wave[i]));
+      c.stroke();
+    }
+    if(reference) {
+      c.setLineDash([6,4]);trace(reference.waves[j],'#d3e1ecb3',1.5);c.setLineDash([]);
+    }
+    trace(current.waves[j],color,2.1);
+    path([[x(at),top],[x(at),bottom]],'#f8ffff96',1.1);
+    c.beginPath();c.arc(x(at),y(current.waves[j][at]),3.4,0,2*Math.PI);c.fillStyle='#fff';c.fill();
+  });
+  $(view.caption).textContent='Курсор '+fmt(at*end/steps,3)+' нс · '+(reference?'Серый пунктир — закреплённый опыт':cross?'Выберите точку на графике':'Оранжевый пунктир — порог 900 мВ');
+}
+
+function setView(view,current,params) {
+  current.params=params;view.current=current;
+  const button=$(view.button);
+  button.setAttribute('aria-pressed',!!view.reference);
+  button.textContent=view.reference?'Убрать сравнение':'Зафиксировать графики';
+  plotView(view);
+}
+function compareText(view) {
+  if(!view.reference)return '';
+  const ref=view.reference;
+  const change=view.current.peaks[1]-ref.peaks[1];
+  return ' Закреплено '+ref.params+'. Пик '+(view===crossView?'на ближнем конце':'GND')+
+    ' был '+fmt(ref.peaks[1],1)+' мВ, изменение '+(change>=.05?'+':'')+fmt(Math.abs(change)<.05?0:change,1)+' мВ.';
+}
+function showCross() {
+  const gap=number('gap'),length=number('coupled'),rise=number('edge'),balanced=$('balanced').checked;
+  $('gapOut').textContent=fmt(gap)+' мм';
+  $('lengthOut').textContent=length+' мм';
+  $('edgeOut').textContent=fmt(rise)+' нс';
+  all('[data-cross]').forEach(b=>b.setAttribute('aria-pressed',!balanced&&b.dataset.cross===[gap,length,rise].join(',')));
+  const data=SignalModels.crosstalk({gap,length,rise,balanced});
+  const peak=v=>fmt(v<1e-7?0:v,1)+' мВ';
+  $('nextPeak').textContent=peak(data.peaks[1]);
+  $('farPeak').textContent=peak(data.peaks[2]);
+  tracks(gap,length);
+  setView(crossView,data,[fmt(gap)+' мм',length+' мм',fmt(rise)+' нс',balanced?'скорости равны':'скорости различаются'].join(' · '));
+  const dt=1000*Math.abs(data.evenDelay-data.oddDelay);
+  const note=length===0?'Длина общего участка равна нулю. В этой модели наводки нет.':balanced?
+    'На дальнем конце волны компенсируются. На ближнем остаётся наводка из-за разных волновых сопротивлений мод.':
+    'Разница времени прихода двух мод на дальнем конце составляет '+fmt(dt,1)+' пс. '+(data.peaks[1]>data.peaks[2]?'Пик больше у источника.':'Пик больше у приёмника.');
+  result('crossResult','Пик на B · '+peak(Math.max(data.peaks[1],data.peaks[2])),note+compareText(crossView),false);
+}
+function showGround() {
+  const count=number('count'),inductance=number('inductance'),rise=number('slew'),stagger=$('stagger').checked;
+  $('countOut').textContent=count+' · '+(count*20)+' мА';
+  $('indOut').textContent=fmt(inductance)+' нГн';
+  $('slewOut').textContent=fmt(rise)+' нс';
+  all('[data-return]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.return===[count,inductance,rise,+stagger].join(',')));
+  const data=SignalModels.ground({count,inductance,rise,stagger});
+  $('groundPeak').textContent=fmt(data.peaks[1],1)+' мВ';
+  $('inputLow').textContent=fmt(data.low/1000,3)+' В';
+  returnPath(count,inductance,stagger);
+  setView(groundView,data,[count+' вых.',fmt(inductance)+' нГн',fmt(rise)+' нс',stagger?'со сдвигом':'вместе'].join(' · '));
+  const margin=data.margin;
+  const message='Максимальный ток '+fmt(data.peaks[0],0)+' мА. '+(margin<0?
+    'Напряжение опускается ниже порога 0,9 В. Результат зависит от момента считывания.':
+    'Минимальное напряжение на входе остаётся не ниже порога 0,9 В.');
+  result('groundResult',(margin<0?'Ниже порога на ':'Запас ')+fmt(Math.abs(margin),1)+' мВ',message+compareText(groundView),margin<0);
+}
+function connect(view,show,section) {
+  const canvas=$(view.id);
+  all('#'+section+' input').forEach(el=>el.oninput=show);
+  $(view.button).onclick=()=>{view.reference=view.reference?null:view.current;show()};
+  const setCursor=i=>{
+    view.cursor=Math.max(0,Math.min(SignalModels.steps,Math.round(i)));
+    plotView(view);
+  };
+  canvas.onpointerdown=canvas.onpointermove=e=>setCursor((e.offsetX-40)*SignalModels.steps/(canvas.clientWidth-56));
+  canvas.onkeydown=e=>{
+    if(['ArrowLeft','ArrowRight'].includes(e.key)) {
+      e.preventDefault();setCursor((view.cursor??view.current.at[1])+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?20:1));
+    }
+    if(e.key==='Escape'){view.cursor=null;plotView(view)}
+  };
+}
+connect(crossView,showCross,'crosstalk');
+connect(groundView,showGround,'ground');
+all('[data-cross]').forEach(b=>b.onclick=()=>{
+  [$('gap').value,$('coupled').value,$('edge').value]=b.dataset.cross.split(',');
+  $('balanced').checked=false;crossView.cursor=null;showCross();
+});
+all('[data-return]').forEach(b=>b.onclick=()=>{
+  const [n,l,tr,s]=b.dataset.return.split(',');
+  $('count').value=n;$('inductance').value=l;$('slew').value=tr;$('stagger').checked=s==='1';
+  groundView.cursor=null;showGround();
+});
+
 function render() {
   const page=tabs.includes(location.hash.slice(1))?location.hash.slice(1):'id';
   const index=tabs.indexOf(page);
   tabs.forEach(t=>$(t).hidden=t!==page);
   const links=all('nav a');
   links.forEach((a,i)=>i===index?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  $('number').textContent='Опыт 0'+(index+1)+' / 03';
+  $('number').textContent='Опыт 0'+(index+1)+' / 0'+tabs.length;
   const next=links[(index+1)%tabs.length];
   $('next').href=next.hash;
   $('next').textContent=next.textContent+' →';
   document.title=links[index].textContent+' · P6 Signal Lab';
-  [identify,noise,reflect][index]();
+  [identify,noise,reflect,showCross,showGround][index]();
 }
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 window.addEventListener('resize',render);
