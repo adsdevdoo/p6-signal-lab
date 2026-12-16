@@ -47,3 +47,18 @@ for (const data of [sync,offset,bounce({count:12,rise:.4,inductance:1.5,stagger:
   near(data.margin,300-data.peaks[1]);
 }
 console.log('Modal delay, NEXT/FEXT signs, divider, superposition, R/L and threshold checks passed.');
+
+const {compareStacks}=require('./docs/physics.js');
+const stimulus={length:80,rise:.6,count:8};
+const layout={height:.24,inductance:.85,gap:.25};
+const closer={...layout,height:.12};
+const shorter={...layout,inductance:.35};
+const [a,equal]=compareStacks(stimulus,layout,layout);
+assert.deepEqual(a,equal);
+const [b,c]=compareStacks(stimulus,closer,shorter);
+assert.ok(b.peaks[0]<a.peaks[0]&&b.peaks[1]<a.peaks[1]);
+assert.deepEqual(b.waves[2],a.waves[2]);
+assert.deepEqual(c.waves.slice(0,2),a.waves.slice(0,2));
+assert.ok(a.margin<0 && c.margin>0);
+assert.deepEqual(compareStacks(stimulus,shorter,closer),[c,b]);
+console.log('Equal layouts, independent coupling and return, swapped boards OK.');

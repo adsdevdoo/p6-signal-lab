@@ -23,8 +23,10 @@ const SignalModels = (() => {
 
   // A 2 V Thevenin source through 50 ohms on line A, zero on B.
   // Each of the two modes therefore has a 1 V source and 50 ohm terminations.
-  function crosstalk({gap,length,rise,balanced}) {
-    const kL=.32*Math.exp(-gap/.45);
+  function crosstalk({gap,length,rise,balanced,height=.20}) {
+    // Illustrative spacing-to-height law. At h = 0.20 mm it reduces
+    // to the original single-pair example with a 0.45 mm scale.
+    const kL=.32*Math.exp(-gap/(2.25*height));
     const kC=balanced ? kL : .70*kL;
     function mode(s) {
       const l=1+s*kL, c=1-s*kC;
@@ -68,6 +70,21 @@ const SignalModels = (() => {
     const low=Math.min(...data.waves[2]);
     return {...data,low,margin:low-900};
   }
-  return {end,steps,crosstalk,ground};
+  // Layer count labels the cross-section only. The two experiments are
+  // independent. In particular the return L is an input, not inferred from h.
+  function compareStacks({length,rise,count},four,six) {
+    function simulate({gap,height,inductance}) {
+      const pair=crosstalk({gap,height,length,rise,balanced:false});
+      const gnd=ground({count,inductance,rise,stagger:false});
+      return {
+        waves:[pair.waves[1],pair.waves[2],gnd.waves[1]],
+        peaks:[pair.peaks[1],pair.peaks[2],gnd.peaks[1]],
+        at:[pair.at[1],pair.at[2],gnd.at[1]],
+        margin:gnd.margin
+      };
+    }
+    return [simulate(four),simulate(six)];
+  }
+  return {end,steps,crosstalk,ground,compareStacks};
 })();
 if(typeof module!=='undefined') module.exports=SignalModels;

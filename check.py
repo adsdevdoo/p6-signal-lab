@@ -28,7 +28,7 @@ class Page(HTMLParser):
         if tag == "a":
             assert a["href"].startswith(("#","https://"))
 Page().feed((base/"docs/index.html").read_text(encoding="utf-8"))
-assert {"id","noise","line","crosstalk","ground"} <= ids
+assert {"id","noise","line","crosstalk","ground","layers"} <= ids
 js="\n".join((base/"docs"/name).read_text(encoding="utf-8") for name in public if name.endswith(".js"))
 assert set(re.findall(r"\$\('([a-zA-Z0-9]+)'\)",js)) <= ids
 assert not re.search(r'\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|eval)\b',js)

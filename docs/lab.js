@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const all = s => [...document.querySelectorAll(s)];
 const fmt = (n, p = 2) => n.toFixed(p).replace('.', ',').replace('-', '−');
-const tabs = ['id', 'noise', 'line', 'crosstalk', 'ground'];
+const tabs = ['id', 'noise', 'line', 'crosstalk', 'ground', 'layers'];
 const ids = [0, 3, 2, 1, null];
 let pins = [0, 3];
 
@@ -298,6 +298,147 @@ all('[data-return]').forEach(b=>b.onclick=()=>{
   groundView.cursor=null;showGround();
 });
 
+// Presets describe assumed layouts, never an intrinsic benefit per layer.
+const stackPresets = {
+  base:   [.25,.24,.85, .25,.12,.35],
+  equal:  [.25,.24,.85, .25,.24,.85],
+  height: [.25,.24,.85, .25,.12,.85],
+  return: [.25,.24,.85, .25,.24,.35],
+  reverse:[.40,.12,.35, .25,.24,.85]
+};
+const geometryIds=['gap4','height4','return4','gap6','height6','return6'];
+const stackState={cursor:null,data:null};
+
+function crossSection(n,params) {
+  const {w,h,c,label,path}=scope('board'+n);
+  c.font=(w<165?'10':'11')+'px Segoe UI,sans-serif';
+  const x=40,span=w-x-4,mid=x+span/2,thick=5;
+  const top=21, second=top+12+params.height*57;
+  const layers=n===4?['SIG','GND','PWR','SIG']:['SIG','GND','SIG','PWR','GND','SIG'];
+  c.fillStyle='#243f54';c.fillRect(x,top,span,h-top-10);
+  const color=n===4?gold:mint;
+  layers.forEach((type,i)=>{
+    const y=i===0?top:second+(i-1)*(h-10-second)/(n-2);
+    const ink=type==='SIG'?color:type==='GND'?'#a0bbd1':'#d38caa';
+    label(1,y+4,type,ink);
+    c.fillStyle=ink;
+    if(i===0){
+      const dist=span*(.08+.34*params.gap);
+      for(const sign of [-1,1]){
+        const center=mid+sign*(dist/2+.075*span);
+        c.fillRect(center-.075*span,y-3,.15*span,6);
+        label(center,y-8,sign===-1?'A':'B',ink,'center');
+      }
+      path([[mid,top],[mid,second]],'#edf8ff');
+      for(const p of [top,second])path([[mid-3,p],[mid+3,p]],'#edf8ff');
+    } else if(type==='SIG') {
+      for(let j=0;j<4;j++)c.fillRect(x+span*(.04+j*.25),y-thick/2,span*.17,thick);
+    } else c.fillRect(x,y-thick/2,span,thick);
+  });
+}
+
+function drawStack() {
+  const {steps,end}=SignalModels,{data,cursor}=stackState;
+  const {w,h,c,path,label}=scope('stackScope');
+  const left=43,right=w-17,row=(h-25)/3;
+  const pos=i=>left+i*(right-left)/steps, at=cursor??data[0].at[1];
+  c.font='12px Segoe UI,sans-serif';
+  for(let t=0;t<=end;t+=w<510?3:1){
+    const x=pos(t*steps/end);
+    path([[x,20],[x,h-25]],'#294357');
+    label(x,h-6,String(t),'#c9dfef','center');
+  }
+  label(4,h-6,'нс');
+  ['NEXT · ближний','FEXT · дальний','Смещение GND'].forEach((name,j)=>{
+    const top=j*row+24, bottom=(j+1)*row-6;
+    const max=Math.max(...data.map(d=>d.peaks[j]));
+    const limit=[.1,.2,.5,1,2,5,10,20,30,50,75,100,125,150,200,300,400,500,600,800,1000,1500].find(v=>v>=max)||2000;
+    const y=v=>top+(bottom-top)*(.5-v/(2*limit));
+    c.fillStyle='#0d2236';c.fillRect(0,j*row,w,18);
+    label(2,j*row+13,name,'#e1eefa');
+    for(const v of [-limit,0,limit]){
+      label(left-6,y(v)+4,String(v).replace('.',','),'#a8c7df','right');
+      path([[left,y(v)],[right,y(v)]],v===0?'#527189':'#243f55');
+    }
+    path([[pos(at),top],[pos(at),bottom]],'#e4f4ff99');
+    data.forEach((d,b)=>{
+      const arr=d.waves[j],color=b?mint:gold;
+      label(w-3-(1-b)*(w<450?65:88),j*row+13,fmt(arr[at],1),color,'right');
+      c.beginPath();c.lineWidth=b?2.2:2.7;c.strokeStyle=color;
+      c.setLineDash(b?[6,4]:[]);
+      for(let i=0;i<=steps;i++)c.lineTo(pos(i),y(arr[i]));
+      c.stroke();c.setLineDash([]);
+      c.beginPath();c.arc(pos(at),y(arr[at]),b?2.4:4,0,2*Math.PI);c.fillStyle=color;c.fill();
+    });
+  });
+  $('stackCursor').textContent='Курсор '+fmt(at*end/steps,3)+' нс · Выберите точку или используйте клавиши ← →';
+}
+function showStacks() {
+  const shared={length:number('runLength'),rise:number('runRise'),count:number('runCount')};
+  $('runLabel').textContent=shared.length+' мм';
+  $('riseLabel').textContent=fmt(shared.rise)+' нс';
+  $('outputsLabel').textContent=shared.count+' · '+shared.count*20+' мА';
+  all('[data-stack]').forEach(b=>b.setAttribute('aria-pressed',
+    stackPresets[b.dataset.stack].every((v,i)=>v===number(geometryIds[i]))));
+  const settings=[4,6].map(n=>{
+    const p={height:number('height'+n),gap:number('gap'+n),inductance:number('return'+n)};
+    $('gap'+n+'Out').textContent=fmt(p.gap)+' мм';
+    $('height'+n+'Out').textContent=fmt(p.height)+' мм';
+    $('return'+n+'Out').textContent=fmt(p.inductance)+' нГн';
+    crossSection(n,p);
+    return p;
+  });
+  const [a,b]=stackState.data=SignalModels.compareStacks(shared,...settings);
+  const rows=['Ближняя наводка','Дальняя наводка','Смещение GND','Запас на входе'];
+  const metrics=d=>[...d.peaks,d.margin], four=metrics(a),six=metrics(b);
+  const signed=v=>(v>.049?'+':'')+fmt(Math.abs(v)<.05?0:v,1);
+  const measured=v=>fmt(v,Math.abs(v)>0&&Math.abs(v)<.1?3:1);
+  $('metrics').replaceChildren(...rows.map((key,j)=>{
+    const x=four[j],y=six[j],delta=y-x;
+    const small=Math.abs(delta)<1e-8;
+    const unit=j<3 && x>=.1 && Math.abs(delta)<10*x?'%':' мВ';
+    const diff=small?'0':signed(unit==='%'?100*delta/x:delta)+unit;
+    const tr=document.createElement('tr');
+    const header=document.createElement('th');header.scope='row';header.textContent=key;tr.append(header);
+    for(const val of [measured(x),measured(y),diff]){
+      const cell=document.createElement('td');cell.textContent=val;tr.append(cell);
+    }
+    tr.lastChild.className=small?'unchanged':(j===3?delta>0:delta<0)?'better':'worse';
+    return tr;
+  }));
+  const who=(x,y)=>Math.abs(x-y)<1e-8?'одинаков':x<y?'ниже на четырёхслойной плате':'ниже на шестислойной плате';
+  const pair=who(Math.max(...a.peaks.slice(0,2)),Math.max(...b.peaks.slice(0,2)));
+  const bounce=who(a.peaks[2],b.peaks[2]);
+  const risk=[4,6].filter((_,i)=>stackState.data[i].margin<0);
+  const extra=risk.length?' Вход опускается ниже порога '+(risk.length===2?'в обоих вариантах.':'на плате с '+(risk[0]===4?'четырьмя':'шестью')+' слоями.'):' Порог 0,9 В не пересечён.';
+  result('stackTitle',risk.length?'Порог пересечён':'Запас сохранён',
+    (pair===bounce?'Оба пика '+(pair==='одинаков'?'одинаковы':pair)+'.':'Пик наводки '+pair+'. Пик смещения земли '+bounce+'.')+extra,risk.length>0);
+  drawStack();
+}
+function loadStack(key) {
+  geometryIds.forEach((id,i)=>$(id).value=stackPresets[key][i]);
+  stackState.cursor=null;showStacks();
+}
+all('[data-stack]').forEach(b=>b.onclick=()=>loadStack(b.dataset.stack));
+all('#layers input').forEach(input=>input.oninput=showStacks);
+$('resetStack').onclick=()=>{
+  all('.shared input').forEach(el=>el.value=el.defaultValue);
+  loadStack('base');
+};
+function stackCursor(i){
+  stackState.cursor=Math.max(0,Math.min(SignalModels.steps,Math.round(i)));
+  drawStack();
+}
+const stackCanvas=$('stackScope');
+stackCanvas.onpointerdown=stackCanvas.onpointermove=e=>stackCursor((e.offsetX-43)*SignalModels.steps/(stackCanvas.clientWidth-60));
+stackCanvas.onkeydown=e=>{
+  if(['ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault();
+    stackCursor((stackState.cursor??stackState.data[0].at[1])+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?20:1));
+  }
+  if(e.key==='Escape'){stackState.cursor=null;drawStack()}
+};
+
 function render() {
   const page=tabs.includes(location.hash.slice(1))?location.hash.slice(1):'id';
   const index=tabs.indexOf(page);
@@ -309,7 +450,7 @@ function render() {
   $('next').href=next.hash;
   $('next').textContent=next.textContent+' →';
   document.title=links[index].textContent+' · P6 Signal Lab';
-  [identify,noise,reflect,showCross,showGround][index]();
+  [identify,noise,reflect,showCross,showGround,showStacks][index]();
 }
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 window.addEventListener('resize',render);

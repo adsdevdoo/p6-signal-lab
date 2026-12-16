@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Пять интерактивных опытов с сигналами шины. Проверьте выбор ID, помехи при считывании, отражения, наводки между дорожками и смещение земли.">
+<meta name="description" content="Шесть интерактивных опытов с сигналами шины. Сравните наводки и помехи земли на четырёхслойной и шестислойной плате.">
 <meta name="theme-color" content="#0d2236">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
@@ -16,7 +16,7 @@
 <body>
 <header><div class="wrap mast">
 <a class="brand" href="#id"><img src="pulse.svg" width="36" height="36" alt="">P6 <span>Signal Lab</span></a>
-<nav aria-label="Опыты"><a href="#id">ID процессоров</a><a href="#noise">Выборка</a><a href="#line">Импеданс</a><a href="#crosstalk">Наводки</a><a href="#ground">Земля</a></nav>
+<nav aria-label="Опыты"><a href="#id">ID процессоров</a><a href="#noise">Выборка</a><a href="#line">Импеданс</a><a href="#crosstalk">Наводки</a><a href="#ground">Земля</a><a href="#layers">4 и 6 слоёв</a></nav>
 <a class="repo" href="https://github.com/adsdevdoo/p6-signal-lab" target="_blank" rel="noreferrer">GitHub ↗</a></div></header>
 <main class="wrap">
 <div class="eyebrow"><span id="number"></span><span>Учебная модель</span></div>
@@ -136,6 +136,59 @@
 <p>У каждого выхода ток меняется от 0 до 20 мА по половине периода косинуса. Параметр фронта задаёт время перехода от 0 до 100%. При сдвиге соседних выходов на 0,2 нс максимум суммарного тока сохраняется, а скорость его изменения может уменьшиться.</p>
 <p>На входе относительно общей земли фиксированы 1,2 В. Из них вычитается напряжение локальной земли. Пунктиром показан условный порог 0,9 В относительно локальной земли. Пересечение порога указывает на риск ошибки. Реальная выборка, ограничители входа, развязка питания и распределённые параметры здесь не моделируются.</p>
 <p><a href="https://www.ti.com/lit/an/szza038b/szza038b.pdf" target="_blank" rel="noreferrer">Texas Instruments о помехах при одновременном переключении</a></p>
+</details>
+</section>
+<section id="layers" hidden>
+<h1>Четыре слоя или шесть?</h1>
+<p class="lead">Сравните две платы при одном сигнале и токе. Меняйте зазор между дорожками, расстояние до земли и индуктивность возврата. Число слоёв само по себе в расчёт не входит.</p>
+<div class="buttons" id="stackCases">
+<button data-stack="base">Базовый пример</button>
+<button data-stack="equal">Равные условия</button>
+<button data-stack="height">Только высота</button>
+<button data-stack="return">Только возврат</button>
+<button data-stack="reverse">Улучшим 4 слоя</button>
+<button id="resetStack">Сбросить всё</button>
+</div>
+<div class="sliders shared">
+<label>Параллельный участок<output for="runLength" id="runLabel"></output><input id="runLength" type="range" min="0" max="160" step="1" value="80"></label>
+<label>Общий фронт<output for="runRise" id="riseLabel"></output><input id="runRise" type="range" min="0.4" max="2.5" step="0.05" value="0.6"></label>
+<label>Выходов по 20 мА<output for="runCount" id="outputsLabel"></output><input id="runCount" type="range" min="1" max="12" step="1" value="8"></label>
+</div>
+<div class="boards">
+<fieldset class="four">
+<legend>4 слоя</legend>
+<canvas id="board4" role="img" aria-label="Разрез четырёхслойной платы. Сверху вниз идут сигналы, земля, питание, сигналы."></canvas>
+<div>
+<label>Зазор<output id="gap4Out" for="gap4"></output><input type="range" id="gap4" min="0.10" max="1.50" step="0.05" value="0.25"></label>
+<label>До GND<output id="height4Out" for="height4"></output><input type="range" id="height4" min="0.08" max="0.40" step="0.01" value="0.24"></label>
+<label>L возврата<output id="return4Out" for="return4"></output><input type="range" id="return4" min="0" max="1.5" step="0.05" value="0.85"></label>
+</div>
+</fieldset>
+<fieldset class="six">
+<legend>6 слоёв</legend>
+<canvas id="board6" role="img" aria-label="Разрез шестислойной платы. Сверху вниз идут сигналы, земля, сигналы, питание, земля, сигналы."></canvas>
+<div>
+<label>Зазор<output id="gap6Out" for="gap6"></output><input type="range" id="gap6" min="0.10" max="1.50" step="0.05" value="0.25"></label>
+<label>До GND<output id="height6Out" for="height6"></output><input type="range" id="height6" min="0.08" max="0.40" step="0.01" value="0.12"></label>
+<label>L возврата<output id="return6Out" for="return6"></output><input type="range" id="return6" min="0" max="1.5" step="0.05" value="0.35"></label>
+</div>
+</fieldset>
+</div>
+<table class="results" aria-label="Пики наводок и запас на входе для двух плат в милливольтах">
+<thead><tr><th scope="col">Показатель, мВ</th><th scope="col">4 слоя</th><th scope="col">6 слоёв</th><th scope="col">6 против 4</th></tr></thead>
+<tbody id="metrics"></tbody>
+</table>
+<div class="outcome" aria-live="polite"><strong id="stackTitle"></strong><span id="stackNote"></span></div>
+<figure class="instrument overlay">
+<div class="topline"><span>Сигналы, мВ</span><span class="gold">4 слоя</span><span class="mint">6 слоёв</span></div>
+<canvas class="traces" id="stackScope" tabindex="0" aria-label="Ближняя и дальняя наводка и смещение земли. Стрелки перемещают курсор."></canvas>
+<figcaption id="stackCursor"></figcaption>
+</figure>
+<details><summary>Что влияет на разницу?</summary>
+<p>На обеих платах пара дорожек расположена на верхнем слое над сплошной землёй второго слоя. Разрезы схематичны. Порядок слоёв показан для примера. Нижние слои не участвуют в расчёте напрямую. При одинаковой геометрии и одинаковом возврате обе модели дают один результат.</p>
+<p><b>Наводка.</b> В опыте с линиями 50 Ом расстояние от сигнального слоя до GND обозначено h, зазор по краям дорожек — g. Для иллюстрации выбрана зависимость k<sub>L</sub> = 0,32 exp(−g / (2,25 h)), k<sub>C</sub> = 0,7 k<sub>L</sub>. При изменении h базовый импеданс и скорость распространения считаются постоянными. Связь между отношением зазора к высоте и распределением тока описана в <a href="https://www.ti.com/lit/an/slla284g/slla284g.pdf#page=14" target="_blank" rel="noreferrer">руководстве Texas Instruments</a>. Для реальной платы нужно знать материал, ширину и толщину проводников.</p>
+<p><b>Земля.</b> Все выходы переключаются одновременно. Потенциал GND меняется на R·I + L·dI/dt при R = 25 мОм. Индуктивность общего пути возврата L задаётся отдельно. Запас на входе равен 1 200 мВ минус максимальное повышение GND и порог 900 мВ. Отрицательное значение означает пересечение порога. Реакция приёмника зависит от момента выборки.</p>
+<p>Пики измерены по модулю с шагом 5 пс. В таблице для пиков указано изменение в процентах относительно четырёх слоёв, для запаса — разность в мВ. Это два отдельных опыта с общим временем фронта. Их максимумы не складываются. Для выбора реального стека нужны параметры производителя и проверка конкретной разводки.</p>
 </details>
 </section>
 <footer><span>Условные данные · расчёт в браузере</span><a href="#noise" id="next"></a></footer>
