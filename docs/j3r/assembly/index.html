@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kGgc1+gGUFx//KU2qujlXfEkehORBLLlYvjo2obDpnk='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-48j5pBiUzmtpnrXlJAGF8eoVH6vexZmRXQ99A5VQQk0='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Карта монтажа S8S1 Rev.2 J3R. Обе стороны платы, номиналы, полярность и поиск по обозначениям. Отмечайте припаянные детали в браузере.">
 <title>S8S1 J3R · Карта монтажа</title>
 <style>
@@ -63,10 +63,19 @@ progress{width:100%;height:8px;accent-color:#006d61}
 .files a:first-child{color:#26445a;margin-right:auto}
 .files a:hover{color:#122e43}
 @media(max-width:680px){.files{gap:9px 14px;padding:10px 11px 3px;font-size:13px}.tools{flex-wrap:wrap;justify-content:center}}
+
+@media screen{
+.in-tabs header{display:none}
+.in-tabs #unit,.in-tabs .files a[href$="/"],.in-tabs .files a[href*="maps/#"]{display:none}
+.in-tabs .files{align-items:center;gap:8px 18px}
+.in-tabs .row{justify-content:flex-start}
+@media(min-width:861px){.in-tabs svg{height:calc(100dvh - 174px)}}
+}
 </style>
 <header><h1>S8S1 &nbsp; / &nbsp; J3R <span>Карта монтажа</span></h1><small>Rev.2 by Mete0 &nbsp; · &nbsp; По проекту arti9m</small></header>
 <nav class="files" aria-label="Материалы J3R">
 <a href="../../">← P6 Signal Lab</a>
+<a href="../maps/#assembly">Все карты J3R</a>
 <a href="../jumpers/">Перемычки</a>
 <a href="../">Контрольные точки</a>
 <a href="J3R-assembly.pdf">PDF для печати</a>
@@ -187,8 +196,9 @@ function paint(){
 }
 function storageKey(){return 's8s1-j3r-v1-'+$('unit').selectedIndex}
 function save(){try{localStorage.setItem(storageKey(),JSON.stringify([...done]))}catch{$('storage').textContent='Отметки доступны только до закрытия страницы.'}}
-function load(){try{done=new Set(JSON.parse(localStorage.getItem(storageKey())||'[]').filter(n=>data[n]?.fitted))}catch{done=new Set()}save();paint()}
+function load(){try{done=new Set(JSON.parse(localStorage.getItem(storageKey())||'[]').filter(n=>data[n]?.fitted))}catch{done=new Set();$('storage').textContent='Отметки доступны только до закрытия страницы.'}paint()}
 $('unit').onchange=load;
+window.addEventListener('storage',e=>{if(e.key===storageKey()||e.key===null)load()});
 function norm(s){return s.toUpperCase().replace(/[ _-]/g,'').replace('.',',')}
 function search(){
  const key=norm(q.value);$('matches').replaceChildren();if(!key)return [];

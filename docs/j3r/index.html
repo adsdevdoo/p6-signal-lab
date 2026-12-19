@@ -2,7 +2,7 @@
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xjMCaIwG+7Lhto33gWNFiZ6+Ri30578+OOC1eEHZozI='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2xwy+06UgKLVC3dQG8m7xexsLk0QqN4kqguF0Pc2fNM='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Карта контрольных точек S8S1 J3R. Прозвонка, первый запуск, ориентиры для измерений и журнал проверки пяти плат.">
 <title>S8S1 J3R · Карта контрольных точек</title>
 <style>
@@ -45,12 +45,23 @@ footer{margin-top:13px;color:#526a7b;font-size:13px}
 @media(max-width:1050px){.grid{grid-template-columns:240px minmax(0,1fr)}.loc{display:block}.loc svg{width:130px;float:left;margin-right:5px}article{padding:10px}.cap b{font-size:15px}}
 @media(max-width:800px){.grid{grid-template-columns:100%}#items{min-height:0;max-height:120px}#items button{padding:6px 10px}
   h1 span{display:block;margin-left:0}.pair{gap:6px}.loc svg{width:100%}.loc p{font-size:12px}.map{height:185px}.cap{padding:6px}.cap b{font-size:14px}.cap span{font-size:12px}
-  nav{flex-wrap:nowrap;overflow:auto}nav button{white-space:nowrap}.read input{width:115px}#result{font-size:16px}#warn{font-size:13px}header{gap:7px}h2{font-size:19px}}
+  nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr))}
+  nav button{white-space:normal;font-size:13px;padding:8px 4px}.read input{width:115px}#result{font-size:16px}#warn{font-size:13px}header{gap:7px}h2{font-size:19px}}
 .files{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;margin-bottom:13px;font-size:14px}
 .files a{color:#00675e;text-underline-offset:3px;font-weight:600}
 .files a:first-child{margin-right:auto;color:#26445a}
 .files a:hover{color:#122e43}
 @media(max-width:620px){.files{gap:7px 14px;font-size:13px}.files a:first-child{width:100%}}
+
+@media screen{
+.in-tabs header{display:none}
+.in-tabs #unit,.in-tabs .files a[href$="/"],.in-tabs .files a[href*="maps/#"]{display:none}
+.in-tabs .files{align-items:center;gap:8px 18px}
+.in-tabs .files .row{margin-left:auto}
+.in-tabs #count{font-variant-numeric:tabular-nums;font-weight:600}
+.in-tabs #export{font-size:14px;padding:6px 10px}
+@media(max-width:840px){.in-tabs .files .row{margin:0;justify-content:space-between;width:100%}}
+}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -61,6 +72,7 @@ footer{margin-top:13px;color:#526a7b;font-size:13px}
 <main>
 <div class="files" role="navigation" aria-label="Материалы J3R">
 <a href="../">← P6 Signal Lab</a>
+<a href="maps/#testpoints">Все карты J3R</a>
 <a href="assembly/">Карта монтажа</a>
 <a href="jumpers/">Перемычки</a>
 <a href="J3R-testpoints.pdf">PDF для печати</a>
@@ -187,6 +199,7 @@ $('value').oninput=()=>{(log[pos]??={}).value=$('value').value;save()};
 $('check').onclick=()=>{let entry=log[pos]??={};entry.ok=!entry.ok;save();show()};
 $('vtt').oninput=()=>{log.vtt=$('vtt').value;calc();save()};
 $('unit').onchange=load;
+window.addEventListener('storage',e=>{if(e.key===idkey()||e.key===null)load()});
 $('profile').onchange=()=>{log.profile=$('profile').value;save();show()};
 $('export').onclick=()=>{
  const rows=[['Плата','№','Этап','Тест','COM','Щуп','Ориентир','Запись','Измерено'],...S.map((s,i)=>[$('unit').value,i+1,s.phase,s.title,P[s.black].label,P[s.probe].label,(s.phase==='Вольты'&&s.probe==='K1'&&log.profile)||s.result,log[i]?.value||'',log[i]?.ok?'да':''])];

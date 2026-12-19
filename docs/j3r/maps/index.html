@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102c40">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Интерактивные карты S8S1 J3R на одной странице. Монтаж деталей, настройка JP1–JP3 и проверка платы после пайки.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self'; script-src 'sha256-hQzmpVm+XqMr0coMqi3cPe+mJ1w70XXptuNl9C9ikx0='; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Карты J3R · P6 Signal Lab</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#eff4f6;color:#183448;font:15px/1.4 "Segoe UI",Arial,sans-serif}
+header,nav,.tools{display:flex;align-items:center}
+header{background:#102c40;color:#fff;justify-content:space-between;gap:14px;padding:0 20px;flex:none}
+h1{font-size:20px;margin:0;white-space:nowrap;letter-spacing:.1px}
+h1 span{color:#78a2ac;margin:0 5px}
+a{color:inherit;text-decoration:none}
+.brand{display:flex;align-items:center;gap:10px}
+.brand a,.single{color:#c6e1e6;font-size:14px;white-space:nowrap}
+.brand a{padding-right:13px;border-right:1px solid #456173}
+.brand a:hover,.single:hover{text-decoration:underline;text-underline-offset:4px;color:white}
+nav{align-self:stretch;gap:5px}
+[role=tab]{display:flex;align-items:center;justify-content:center;gap:8px;align-self:stretch;min-height:62px;padding:11px 16px;border-bottom:3px solid transparent;border-top:3px solid transparent;font-weight:600;color:#c9dce6}
+[role=tab] svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+[role=tab]:hover{background:#1a3e51;color:white}
+[role=tab][aria-selected=true]{background:#174452;color:white;border-bottom-color:#65ebcf}
+[role=tab][aria-selected=true] svg{color:#7cf6d7}
+.tools{gap:15px;justify-content:flex-end;min-width:203px}
+select{color:#133046;background:white;border:0;border-radius:7px;padding:8px 9px;font:600 14px "Segoe UI",Arial,sans-serif;cursor:pointer}
+:focus-visible{outline:3px solid #83f9da;outline-offset:3px}
+[role=tab]:focus-visible{outline-offset:-5px}
+main{flex:1;min-height:0}
+section,iframe{display:block;width:100%;height:100%;border:0}
+section:focus-visible{outline:3px solid #177675;outline-offset:-3px}
+noscript{padding:30px;line-height:2}noscript a{color:#00675e;text-decoration:underline}
+@media(max-width:1080px){
+ header{gap:9px;padding-inline:12px}h1{font-size:18px}
+ [role=tab]{gap:6px;padding:9px;font-size:14px}
+ .tools{gap:10px;min-width:189px}
+}
+@media(max-width:930px){
+ header{flex-wrap:wrap;gap:7px;padding:8px 12px 0}
+ nav{order:3;width:100%;gap:2px}
+ [role=tab]{min-height:45px;flex:auto}
+ .tools{min-width:auto;min-height:33px}
+}
+@media(max-width:600px){
+ header{padding:6px 9px 0;gap:4px}
+ h1{font-size:16px}h1 span{margin:0 1px}
+ .brand{gap:7px}.brand a{font-size:13px;padding-right:7px}
+ .tools{gap:8px}.single{font-size:13px}
+ select{font-size:14px;padding:6px}
+ [role=tab]{padding:7px 3px;min-height:44px;gap:5px;font-size:13px}
+ [role=tab] svg{width:17px;height:17px}
+}
+@media(max-width:460px){[role=tab] svg,.labName,.single span{display:none}.single{font-size:19px;padding:0 3px}}
+@media(max-width:360px){[role=tab]{font-size:12px}.brand a{font-size:12px}h1{font-size:15px}}
+@media print{header{display:none}body,main,section,iframe{height:auto}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><a href="../../" aria-label="В лабораторию P6 Signal Lab">← P6<span class="labName"> Signal Lab</span></a><h1>S8S1 <span>/</span> J3R</h1></div>
+<nav aria-label="Карты J3R" role="tablist">
+<a href="#assembly" id="tab-assembly" role="tab" aria-controls="panel-assembly" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>Монтаж</a>
+<a href="#jumpers" id="tab-jumpers" role="tab" aria-controls="panel-jumpers" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="13" height="7" rx="3"/><rect x="9" y="14" width="13" height="7" rx="3"/><path d="M6 6.5h.3m4.6 0h.3M13 17.5h.3m4.6 0h.3"/><circle cx="20" cy="6.5" r="1.6"/><circle cx="4" cy="17.5" r="1.6"/></svg>Перемычки</a>
+<a href="#testpoints" id="tab-testpoints" role="tab" aria-controls="panel-testpoints" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h5l3-10 4 18 3-8h5"/></svg>Контрольные точки</a>
+</nav>
+<div class="tools">
+<select id="board" aria-label="Номер платы для монтажа и контрольных точек" autocomplete="off">
+<option>Плата 1</option><option>Плата 2</option><option>Плата 3</option><option>Плата 4</option><option>Плата 5</option>
+</select>
+<a class="single" id="standalone" href="../assembly/" target="_blank" rel="noopener" title="Открыть отдельную карту в новой вкладке" aria-label="Открыть отдельную карту в новой вкладке"><span>Отдельно </span>↗</a>
+</div>
+</header>
+<noscript>Для вкладок нужен JavaScript. Отдельные страницы доступны по ссылкам
+<a href="../assembly/">Монтаж</a> · <a href="../jumpers/">Перемычки</a> · <a href="../">Контрольные точки</a>.</noscript>
+<main>
+<section id="panel-assembly" role="tabpanel" aria-labelledby="tab-assembly" tabindex="0" hidden>
+<iframe title="Монтаж обеих сторон J3R" src="../assembly/"></iframe>
+</section>
+<section id="panel-jumpers" role="tabpanel" aria-labelledby="tab-jumpers" tabindex="0" hidden>
+<iframe title="Перемычки JP1–JP3" src="../jumpers/"></iframe>
+</section>
+<section id="panel-testpoints" role="tabpanel" aria-labelledby="tab-testpoints" tabindex="0" hidden>
+<iframe title="Контрольные точки и журнал измерений J3R" src="../"></iframe>
+</section>
+</main>
+<script>
+'use strict';
+// Each guide keeps its own DOM, zoom, form values and scroll position across tab changes.
+const board = document.getElementById('board');
+const standalone = document.getElementById('standalone');
+const tabs = [...document.querySelectorAll('[role=tab]')];
+const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+const frames = panels.map(panel => panel.querySelector('iframe'));
+function selectTab() {
+  const index = Math.max(0, tabs.findIndex(tab => tab.hash === location.hash));
+  const focusTab = tabs.includes(document.activeElement);
+  tabs.forEach((tab,i) => {
+    const active = i === index;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    panels[i].hidden = !active;
+  });
+  board.hidden = tabs[index].hash === '#jumpers';
+  standalone.href = frames[index].getAttribute('src');
+  document.title = tabs[index].textContent.trim() + ' · Карты J3R';
+  if (focusTab) tabs[index].focus();
+}
+document.querySelector('[role=tablist]').addEventListener('keydown', event => {
+  const i = tabs.indexOf(event.target);
+  if (i < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+  const next = {ArrowRight:(i+1)%tabs.length, ArrowLeft:(i+tabs.length-1)%tabs.length,
+                Home:0, End:tabs.length-1, ' ':i}[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  tabs[next].focus();
+  tabs[next].click();
+});
+function switchBoard(frame) {
+  const unit = frame.contentDocument?.getElementById('unit');
+  if (!unit || unit.selectedIndex === board.selectedIndex) return;
+  unit.selectedIndex = board.selectedIndex;
+  unit.dispatchEvent(new Event('change'));
+}
+function prepare(frame) {
+  const doc = frame.contentDocument;
+  if (!doc || !doc.querySelector('main') || doc.documentElement.classList.contains('in-tabs')) return;
+  // Keep the live guide in place when opening a PDF, an image or a datasheet.
+  for (const link of doc.querySelectorAll('a[href]:not([download])')) {
+    if (link.origin !== location.origin || /\.(pdf|png)$/i.test(link.pathname)) {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+  }
+  const tools = doc.getElementById('export')?.parentElement;
+  if (tools) doc.querySelector('.files').append(tools);
+  doc.documentElement.classList.add('in-tabs');
+  switchBoard(frame);
+}
+for (const frame of frames) {
+  frame.addEventListener('load', () => prepare(frame));
+  if (frame.contentDocument?.readyState === 'complete') prepare(frame);
+}
+board.addEventListener('change', () => frames.forEach(switchBoard));
+window.addEventListener('hashchange', selectTab);
+selectTab();
+</script>
+</body>
+</html>
