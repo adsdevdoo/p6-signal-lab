@@ -1,4 +1,5 @@
 """Check the complete, intentionally small publication set."""
+from base64 import b64encode
 from hashlib import sha256
 from pathlib import Path
 import subprocess
@@ -7,13 +8,18 @@ from html.parser import HTMLParser
 
 base = Path(__file__).resolve().parent
 public = {"index.html", "style.css", "pulse.svg", "lab.js", "physics.js", ".nojekyll"}
-# Only these reviewed outputs of the J3R guide belong on the public site.
+# Only these reviewed outputs of the two J3R guides belong on the public site.
 guide = {
-    "docs/j3r/index.html": "08d26bbcb3482ef7ba9ea5d7c3c512b1bb6ec903e5f16f05019aee49bc0bc643",
+    "docs/j3r/index.html": "a4b43faf41c34c2b5857a544c6b6de4241e835ed5096cb7d3069377a4d440edd",
     "docs/j3r/J3R-testpoints.pdf": "95d2eaf61697198180d52b407db261ea27dd98aeb6650d8c35f591fa99620a55",
     "docs/j3r/J3R-testpoints-front.png": "58daa5ea5f9d9989fb4bda13292cc583332b43402b32bc9cc99833efd4df14bf",
     "docs/j3r/J3R-testpoints-back.png": "031c0aa2730a6b684d9797c1dfb98b4e32f3587bb1a27e573036fe59e134937f",
+    "docs/j3r/assembly/index.html": "d5e2f49fec2b12c88289692a1b2984e760ad95b813a4ef97efba991b61c0aeec",
+    "docs/j3r/assembly/J3R-assembly.pdf": "7a8e1bc47587292a3a0947c7faf5b61c743d25844514e3e717a01e26ebf56643",
+    "docs/j3r/assembly/J3R-front.png": "7f23aa412a6047a25a0c487cc6598d4fced0aa880d828ecc47529e48dcc3c01d",
+    "docs/j3r/assembly/J3R-back.png": "8c294b5a4df645e7302f5bb1fed057935780e0818575985b8906afa185ee4a22",
 }
+guide_paths = {"j3r/", "j3r/assembly/"}
 expected = set(guide) | {"README.md", "check.py", "test-models.cjs"} | {"docs/"+name for name in public}
 files = set(subprocess.check_output(["git","ls-files","--cached","--others","--exclude-standard"],cwd=base,text=True).splitlines())
 assert files == expected, files ^ expected
@@ -50,23 +56,33 @@ class Page(HTMLParser):
         if tag == "a":
             self.links.add(a["href"])
             if not self.is_guide:
-                assert a["href"].startswith(("#","https://")) or a["href"] == "j3r/"
+                assert a["href"].startswith(("#","https://")) or a["href"] in guide_paths
 
 lab = Page()
 lab.feed((base/"docs/index.html").read_text(encoding="utf-8"))
-assert "j3r/" in lab.links
+assert guide_paths <= lab.links
 ids = lab.ids
 assert {"id","noise","line","crosstalk","ground","layers"} <= ids
 js="\n".join((base/"docs"/name).read_text(encoding="utf-8") for name in public if name.endswith(".js"))
 assert set(re.findall(r"\$\('([a-zA-Z0-9]+)'\)",js)) <= ids
 assert not re.search(r'\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|localStorage|eval)\b',js)
 
-map_html = (base/"docs/j3r/index.html").read_text(encoding="utf-8")
-page = Page(is_guide=True)
-page.feed(map_html)
-assert {"boardF", "boardB", "tabs", "black", "probe", "export", "unit"} <= page.ids
-assert page.links == {"../"} | {Path(name).name for name in guide}
-assert map_html.count("<script>") == 1
-assert "connect-src 'none'" in map_html
-assert not re.search(r'\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|eval)\b', map_html)
-print("Verified", len(files), "files,", len(ids), "lab IDs and", len(page.ids), "guide IDs")
+def check_guide(directory, required_ids, navigation):
+    folder = Path("docs") / directory
+    html = (base/folder/"index.html").read_text(encoding="utf-8")
+    page = Page(is_guide=True)
+    page.feed(html)
+    assert required_ids <= page.ids
+    assets = {Path(name).name for name in guide if Path(name).parent == folder}
+    assert page.links == navigation | assets
+    assert html.count("<script>") == 1
+    script = html.split("<script>")[1].split("</script>")[0]
+    digest = b64encode(sha256(script.encode()).digest()).decode()
+    assert f"script-src 'sha256-{digest}'" in html
+    assert "connect-src 'none'" in html
+    assert not re.search(r'\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|eval)\b', html)
+    print("Verified", directory, len(page.ids), "unique IDs")
+
+check_guide("j3r", {"boardF", "boardB", "tabs", "black", "probe", "export", "unit"}, {"../", "assembly/"})
+check_guide("j3r/assembly", {"sF", "sB", "board", "F", "B", "query", "unit", "meter"}, {"../", "../../"})
+print("Verified", len(files), "files and", len(ids), "lab IDs")
