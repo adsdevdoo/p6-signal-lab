@@ -8,19 +8,20 @@ from html.parser import HTMLParser
 
 base = Path(__file__).resolve().parent
 public = {"index.html", "style.css", "pulse.svg", "lab.js", "physics.js", ".nojekyll"}
-# Only these reviewed outputs of the two J3R guides belong on the public site.
+# Only these reviewed outputs of the J3R guides belong on the public site.
 guide = {
-    "docs/j3r/index.html": "a4b43faf41c34c2b5857a544c6b6de4241e835ed5096cb7d3069377a4d440edd",
+    "docs/j3r/index.html": "ae3d4fe14b294c9165a8776f9fc250033b64addea546556bf4a1907fa482b30d",
     "docs/j3r/J3R-testpoints.pdf": "95d2eaf61697198180d52b407db261ea27dd98aeb6650d8c35f591fa99620a55",
     "docs/j3r/J3R-testpoints-front.png": "58daa5ea5f9d9989fb4bda13292cc583332b43402b32bc9cc99833efd4df14bf",
     "docs/j3r/J3R-testpoints-back.png": "031c0aa2730a6b684d9797c1dfb98b4e32f3587bb1a27e573036fe59e134937f",
-    "docs/j3r/assembly/index.html": "d5e2f49fec2b12c88289692a1b2984e760ad95b813a4ef97efba991b61c0aeec",
+    "docs/j3r/assembly/index.html": "9b0e809862d5011ed3ae86d9fc0a244c10576ce89498d35838072a4ac16be73f",
     "docs/j3r/assembly/J3R-assembly.pdf": "7a8e1bc47587292a3a0947c7faf5b61c743d25844514e3e717a01e26ebf56643",
     "docs/j3r/assembly/J3R-front.png": "7f23aa412a6047a25a0c487cc6598d4fced0aa880d828ecc47529e48dcc3c01d",
     "docs/j3r/assembly/J3R-back.png": "8c294b5a4df645e7302f5bb1fed057935780e0818575985b8906afa185ee4a22",
+    "docs/j3r/jumpers/index.html": "cb8faafac422fdabae5976b61ee535913e87ef1290d84b9e250ee343617d67da",
 }
-guide_paths = {"j3r/", "j3r/assembly/"}
-expected = set(guide) | {"README.md", "check.py", "test-models.cjs"} | {"docs/"+name for name in public}
+guide_paths = {"j3r/", "j3r/assembly/", "j3r/jumpers/"}
+expected = set(guide) | {"README.md", "check.py", "test-models.cjs", "test-jumpers.cjs"} | {"docs/"+name for name in public}
 files = set(subprocess.check_output(["git","ls-files","--cached","--others","--exclude-standard"],cwd=base,text=True).splitlines())
 assert files == expected, files ^ expected
 for name in files:
@@ -83,6 +84,14 @@ def check_guide(directory, required_ids, navigation):
     assert not re.search(r'\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|eval)\b', html)
     print("Verified", directory, len(page.ids), "unique IDs")
 
-check_guide("j3r", {"boardF", "boardB", "tabs", "black", "probe", "export", "unit"}, {"../", "assembly/"})
-check_guide("j3r/assembly", {"sF", "sB", "board", "F", "B", "query", "unit", "meter"}, {"../", "../../"})
+check_guide("j3r", {"boardF", "boardB", "tabs", "black", "probe", "export", "unit"}, {"../", "assembly/", "jumpers/"})
+check_guide("j3r/assembly", {"sF", "sB", "board", "F", "B", "query", "unit", "meter"}, {"../", "../../", "../jumpers/"})
+check_guide("j3r/jumpers", {"cpu", "role", "mode", "jp1", "jp2", "jp3", "locator", "feedback"}, {
+    "../", "../../", "../assembly/", "#review",
+    "https://datasheets.chipdb.org/Intel/x86/Pentium%20Pro/24276903.PDF#page=16",
+    "https://datasheets.chipdb.org/Intel/x86/Pentium%20Pro/24276903.PDF#page=103",
+    "https://datasheets.chipdb.org/Intel/x86/Pentium%20Pro/24357001.pdf#page=17",
+    "https://www.kentie.net/article/deskproupgrade/vrm8.2.pdf#page=9",
+    "https://www.synthmind.com/29063401.pdf#page=68",
+})
 print("Verified", len(files), "files and", len(ids), "lab IDs")

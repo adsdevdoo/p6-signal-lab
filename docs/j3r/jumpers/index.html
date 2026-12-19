@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102c40">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Настройка JP1, JP2 и JP3 на S8S1 Rev.2 J3R для Pentium Pro. Пары контактов, частота шины, VID и два процессора на 440BX.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4e1/6zLLAv19Pj/c16Vmk2i20rnMK26bOJU1cAXP/hQ='; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>J3R · Карта перемычек для Pentium Pro</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142f44;--soft:#455f73;--line:#ccdce1;--deep:#102c40;--teal:#00695e;--muted:#eff5f7;--warn:#932814}
+body{margin:0;color:var(--ink);background:var(--muted);font:15px/1.42 "Segoe UI",Arial,sans-serif}
+.wrap{max-width:1320px;margin:auto;padding:0 24px}
+header{background:var(--deep);color:white}
+.head,.top,.row,.actions,nav,.caption,.roles,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.head{padding-block:15px}
+h1,h2,h3,p{margin:0}h1{font-size:22px}h1 span{margin:0 8px;color:#80acae}h1 small{font-weight:500;font-size:17px;color:#bde9de;margin-left:18px}
+nav{gap:22px;font-size:14px}a{color:var(--teal);text-underline-offset:3px}nav a{color:white;text-decoration:none}nav a:hover{text-decoration:underline}
+.top{margin:15px 0;color:var(--soft);font-size:14px}.top strong{color:var(--ink)}.top b{color:var(--warn)}
+button,input,select{font:inherit;color:var(--ink);border:1px solid #b5ccd3;border-radius:7px;padding:9px 11px;background:white;cursor:pointer;min-width:0}
+button{font-weight:600;padding:7px 12px;font-size:14px}
+input{cursor:text}
+button:hover,select:hover{border-color:var(--teal);background:#f5fffb}
+button[aria-pressed=true],#print{background:var(--teal);color:white;border-color:var(--teal)}
+:focus-visible,article:focus{outline:3px solid #127eac;outline-offset:3px}
+.config,.checks{display:grid;gap:16px;grid-template-columns:1.16fr 1fr 1fr}
+.config{background:white;border:1px solid var(--line);padding:15px 18px;border-radius:12px}
+label{font-weight:650;font-size:14px;display:block;color:var(--teal);min-width:0}
+input,select{display:block;margin-top:6px;width:100%;font-size:16px;font-weight:500;height:44px}
+#notice,#feedback{border-left:4px solid #34718a;border-radius:5px;padding:10px 14px;background:#e1edf4}
+#notice{margin:14px 0}
+#notice b{margin-right:9px}
+#notice.stop,#feedback.stop{background:#ffebe5;border-color:#bf4029;color:#802519}
+#notice.care,#feedback.care{background:#fff3d9;border-color:#c17d12;color:#6d4507}
+#metrics{display:grid;grid-template-columns:1.05fr 1fr 1.15fr 1.25fr 1fr;margin:16px 0}
+.metric{padding:0 16px;border-left:1px solid #bccfd4}.metric:first-child{border-left:none;padding-left:2px}
+.metric small{display:block;color:var(--soft);font-size:13px}
+.metric b{font-size:clamp(16px,1.55vw,21px);font-variant-numeric:tabular-nums}
+#panels{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.15fr;gap:12px}
+article,.info{border:1px solid var(--line);background:#fff;border-radius:12px;padding:16px;min-width:0}
+article{scroll-margin-top:12px}
+h2{font-size:18px;line-height:1.25;letter-spacing:-.25px}
+h2 span{display:inline-block;font-size:15px;padding:2px 6px;color:white;background:var(--deep);border-radius:4px;margin-right:4px}
+h3{font-size:16px;color:var(--teal);margin-top:12px}
+.diagram{height:190px;display:flex;align-items:center;justify-content:center}
+.diagram svg{height:100%;width:100%;max-width:242px}
+#locator{margin:13px auto 0;max-width:386px}
+#locator svg{display:block;width:100%;height:auto}
+#locator g[role]{cursor:pointer;outline:none}
+#locator g[role]:hover .hotspot,#locator g[role]:focus .hotspot{stroke:white;stroke-width:3}
+.pairs{font-size:16px;display:block;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+article p,.info p{font-size:14px;color:var(--soft);margin-top:8px}
+article.blocked h3,article.blocked .pairs{color:var(--warn)}
+.caption{justify-content:center;font-size:13px;color:var(--soft);gap:8px 22px;margin:14px 0}
+.caption i{display:inline-block;vertical-align:middle;margin-right:8px}
+.pin{width:13px;height:13px;border:2px solid #94713d;background:#ffe4ac;border-radius:50%}
+.bridge{width:32px;height:14px;border-radius:4px;background:var(--teal);border:1px solid var(--deep);position:relative}
+.bridge:before,.bridge:after{content:"";position:absolute;top:3px;left:3px;width:6px;height:6px;background:white;border-radius:50%}.bridge:after{left:auto;right:3px}
+.info{margin:12px 0;padding:17px 20px}
+.checks{grid-template-columns:1fr 1fr 1.65fr;margin:14px 0}
+.roles{justify-content:start;margin-top:13px}
+summary{cursor:pointer;font-size:16px;font-weight:650}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:left;margin:12px 0 0;font-size:14px;white-space:nowrap}
+th,td{padding:6px 12px;border-bottom:1px solid var(--line)}th{color:var(--soft)}
+td button{width:100%;text-align:left}
+footer{color:var(--soft);font-size:13px;padding:10px 0 22px}
+#printTitle,[hidden]{display:none!important}
+@media(max-width:1100px){
+ #panels{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .wrap{padding-inline:16px}.locator #locator{max-width:320px}
+ .checks,.config{gap:10px}.checks select,.config select{font-size:14px}
+ .diagram{height:178px}
+}
+@media(max-width:850px){
+ .config,.checks{grid-template-columns:1fr 1fr}.config label:first-child,.checks label:last-child{grid-column:1/-1}
+ #metrics{grid-template-columns:repeat(3,1fr);gap:10px 0}
+ .metric:nth-child(4){border:0;padding-left:2px}
+ .top{gap:9px}.actions{gap:16px}
+}
+@media(max-width:630px){
+ .wrap{padding-inline:11px}h1{font-size:19px}h1 span{margin:0 3px}h1 small{font-size:15px;margin-left:6px}
+ .head{gap:8px;padding-block:10px}nav{font-size:13px;gap:6px 13px}
+ #panels,.config,.checks{grid-template-columns:minmax(0,1fr)}
+ .config,.info,article{padding:12px 14px}input,select{margin-top:3px;height:40px}.top{margin:10px 0}
+ #metrics{grid-template-columns:1fr 1fr}.metric{padding-inline:8px}.metric:nth-child(odd){border:0;padding-left:2px}
+ .metric:nth-child(4){padding-left:8px;border-left:1px solid #bccfd4}
+ #notice b{display:block;margin-bottom:4px}#notice{margin:10px 0}
+ .diagram{height:150px}#jp2 .diagram{height:108px}#jp3 .diagram{height:185px}
+ .caption{justify-content:flex-start}.actions button,.row button{padding:5px 9px}.locator #locator{max-width:290px}
+}
+@page{size:A4 landscape;margin:8mm}
+@media print{
+ body{background:white;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .head,main.wrap{max-width:none;padding:0}.head{color:var(--ink);background:white}h1 small{color:var(--soft)}
+ nav,.actions,.config,details,footer,.checks,#clear,.roles,#measure,.locator p{display:none!important}
+ #printTitle{display:block!important;font-size:16px;font-weight:bold}
+ #panels{grid-template-columns:1.5fr 1fr 1fr 1.15fr;gap:6px}#metrics{grid-template-columns:repeat(5,1fr);margin:8px 0}
+ #notice,.caption,.top,.info{margin:5px 0}article,.info,#notice,#feedback{padding:7px}h2{font-size:15px}.pairs,h3,h2 span{font-size:13px}
+ article p,.info p,#notice,.top,.caption{font-size:11px;margin:5px 0}
+ .diagram,#jp2 .diagram,#jp3 .diagram{height:142px}#locator{max-width:260px}
+ article{break-inside:avoid}
+}
+#conflict{color:#81220f;background:#ffebe5;border-left:4px solid #bf4029;padding:8px 14px;border-radius:5px;margin-bottom:10px;font-weight:650}
+#conflict a{color:#81220f}
+@media print{#conflict{margin:4px 0;padding:4px}#conflict a{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap head">
+<h1>S8S1 <span>/</span> J3R <small>Карта перемычек</small></h1>
+<nav aria-label="Разделы сайта"><a href="../../">P6 Signal Lab</a><a href="../assembly/">Монтаж</a><a href="../">Контрольные точки</a></nav>
+</div></header>
+<main class="wrap">
+<noscript>Для выбора процессора и отображения шунтов включите JavaScript.</noscript>
+<div class="top">
+<p><strong>Отключите питание и выньте адаптер.</strong> Переставляйте шунты только на снятой плате. <b>J1 не замыкать</b> — это +5 В и GND.</p>
+<div class="actions"><a href="index.html" download="J3R-jumpers.html">Скачать HTML</a><button id="print" type="button">Печать</button></div>
+</div>
+<section class="config" aria-label="Конфигурация">
+<label for="cpu">01 &nbsp; Процессор и кэш L2
+<select id="cpu"><option value="">Выберите процессор</option></select></label>
+<label for="role">02 &nbsp; Режим адаптера
+<select id="role">
+<option value="single">Один процессор</option>
+<option value="X">Два на 440BX · слот X</option>
+<option value="Y">Два на 440BX · слот Y</option>
+</select></label>
+<label for="mode">03 &nbsp; Напряжение ядра
+<select id="mode"><option value="auto">AUTO · VID процессора</option><option value="fixed">Вручную · по коду профиля</option></select></label>
+</section>
+<div id="printTitle"></div>
+<div id="notice" role="status"></div>
+<div id="conflict" role="alert" hidden>Стоп · обнаружено несоответствие. Не включайте питание. <a href="#review">Посмотреть причину</a></div>
+<div id="metrics"></div>
+<section id="panels" aria-label="Расположение перемычек">
+<article class="locator">
+<h2>Вид со стороны сокета</h2>
+<div id="locator"></div>
+<p>Контакты Slot 1 внизу, ключ правее центра. Нажмите на колодку, чтобы перейти к её схеме.</p>
+</article>
+<article id="jp1" tabindex="-1">
+<h2><span>JP1</span> Шина</h2>
+<h3></h3><div class="diagram"></div><strong class="pairs"></strong><p></p>
+</article>
+<article id="jp2" tabindex="-1">
+<h2><span>JP2</span> Арбитраж</h2>
+<h3></h3><div class="diagram"></div><strong class="pairs"></strong><p></p>
+</article>
+<article id="jp3" tabindex="-1">
+<h2><span>JP3</span> Код VID</h2>
+<h3></h3><div class="diagram"></div><strong class="pairs"></strong><p></p>
+</article>
+</section>
+<div class="caption">
+<span><i class="bridge"></i>Шунт между выводами</span><span><i class="pin"></i>Свободный вывод</span>
+<span>Цифры — номера контактов на своей колодке. Пин 1 отмечен точкой.</span>
+</div>
+<section id="dual" class="info" hidden>
+<h2>Как различить X и Y на двухпроцессорной 440BX</h2>
+<p>Найдите BREQ0# чипсета по схеме платы. Эта линия приходит на <b>A76 в слоте X</b> и <b>B75 в слоте Y</b>. Надписи CPU1 и CPU2 и расположение слотов не определяют роль. Без подтверждения разводки пару не запускайте.</p>
+<div class="roles"><button id="showX">X · JP2 1–2 · NORMAL</button><button id="showY">Y · JP2 2–3 · DUAL</button></div>
+<p>Для двух одинаковых процессоров с одним VID положения JP1 и JP3 совпадают. Сначала проверьте каждый адаптер по отдельности в NORMAL и уточните требования платы к терминатору пустого слота. Разные положения JP2 для пары — расчётная схема ID 0 и 1. Работа J3R в паре на стенде пока не подтверждена.</p>
+</section>
+<section class="info" id="review">
+<div class="row"><h2>Сверка перед включением</h2><button id="clear" type="button">Сбросить сверку</button></div>
+<p id="measure">Проверьте VID снятого процессора по документации или прозвонкой относительно VSS. Записывайте от VID3 к VID0. Замкнутый на VSS вывод даёт 0, открытый — 1.</p>
+<div class="checks">
+<label>VID3…0 на CPU
+<input type="text" inputmode="numeric" id="actual" placeholder="Четыре бита" autocomplete="off" aria-describedby="measure" maxlength="5"></label>
+<label>VID4 на A121
+<select id="high"><option value="">Не проверен</option><option value="1">1 · высокий</option><option value="0">0 · низкий</option></select></label>
+<label>Питание от материнской платы
+<select id="vrm"><option value="">VRM не проверен</option><option value="ok" id="vrmOk">Напряжение и ток проверены</option><option value="shared">Общий VRM двух слотов</option><option value="bad">Не соответствует</option></select></label>
+</div>
+<p id="feedback" role="status"></p>
+<p>J3R оставляет A121 открытым. Для приведённых кодов материнская плата должна обеспечить VID4 = 1. Сверьте частоту, множитель и охлаждение. При первом запуске проверьте VCCP у сокета под нагрузкой. Не повышайте VID для компенсации просадки.</p>
+</section>
+<details class="info">
+<summary>Все профили Pentium Pro</summary>
+<p>Выберите строку для перехода к схеме. Для 1 МБ показан вариант 1 Intel. Вариант 2 требует отдельного расчёта источника при 3,2 В ±0,1 В и 14,25 А. Одной перестановки шунтов для этого недостаточно.</p>
+<div class="scroll"><table><thead><tr><th>МГц / L2</th><th>Шина × множитель</th><th>VID3…0</th><th>VCCP</th><th>ICCP макс.</th><th>JP1</th></tr></thead><tbody id="table"></tbody></table></div>
+</details>
+<details class="info">
+<summary>Распиновка и источники</summary>
+<p>JP1 сверху вниз — NC, BSEL, GND. P3 идёт на A14, P4 на B21. Режимы 100 и 133 МГц на шелкографии не являются штатными частотами шины Pentium Pro.</p>
+<p>JP2 слева направо — W3 (BR1# CPU), B75 (слот), U9 (BR3# CPU). A76 напрямую связан с AC5 (BR0#). JP3 слева направо — CPU, SLOT, GND. Сверху вниз идут VID3, VID2, VID1, VID0 (AS7, AS5, AS3, AS1 на Socket 8). Нумерация относится к J3R.</p>
+<p>По документации Intel проверены <a href="https://datasheets.chipdb.org/Intel/x86/Pentium%20Pro/24276903.PDF#page=16">VID, VCCP и ток Pentium Pro</a> (с. 16, 21–22), <a href="https://datasheets.chipdb.org/Intel/x86/Pentium%20Pro/24357001.pdf#page=17">варианты для 1 МБ</a> (с. 17–18), <a href="https://www.kentie.net/article/deskproupgrade/vrm8.2.pdf#page=9">коды VRM 8.2</a>, <a href="https://datasheets.chipdb.org/Intel/x86/Pentium%20Pro/24276903.PDF#page=103">арбитраж BR#</a> и <a href="https://www.synthmind.com/29063401.pdf#page=68">топология 440BX</a> (с. 68, 72–74). Схема перемычек основана на разводке J3R. Совместимость зависит от конкретного CPU, BIOS и материнской платы.</p>
+</details>
+<footer>S8S1 · Rev.2 by Mete0 · Проект arti9m <span>Сверка выполняется в браузере. При смене CPU или слота поля сбрасываются.</span></footer>
+</main>
+<script>
+'use strict';
+// Intel 242769-003 tables 1, 4, 5 and 243570-001 table 4 (option 1).
+const profiles = [
+  {id:'150-256',mhz:150,l2:'256 КБ',bus:60,ratio:2.5,vid:'0100',amps:9.9},
+  {id:'166-512',mhz:166,l2:'512 КБ',bus:66,ratio:2.5,vid:'0010',amps:11.2},
+  {id:'180-256',mhz:180,l2:'256 КБ',bus:60,ratio:3,vid:'0010',amps:10.1},
+  {id:'200-256',mhz:200,l2:'256 КБ',bus:66,ratio:3,vid:'0010',amps:11.2},
+  {id:'200-512',mhz:200,l2:'512 КБ',bus:66,ratio:3,vid:'0010',amps:12.4},
+  {id:'200-1m',mhz:200,l2:'1 МБ',bus:66,ratio:3,vid:'0010',amps:15}
+];
+const fmt=n=>String(n).replace('.',',');
+const clock=p=>p.bus===60?'60':'66,67';
+const voltage=bits=>bits==='1111'?'нет CPU':fmt(((35-parseInt(bits,2))/10).toFixed(1))+' В';
+const pairsText=pairs=>pairs.map(([a,b])=>a+'–'+b).join(' · ');
+function configuration(id,role,mode) {
+  const cpu=profiles.find(p=>p.id===id);
+  const valid=!!cpu&&['single','X','Y'].includes(role)&&['auto','fixed'].includes(mode);
+  const dual=role!=='single';
+  const fixed=mode==='fixed';
+  // CPU / SLOT / GND from left to right. Open SLOT is high only with the correct pull-up.
+  const jp3=[];
+  if(valid) [...cpu.vid].forEach((bit,i)=>{
+    const slot=2+3*i;
+    if(!fixed)jp3.push([slot-1,slot]);
+    else if(bit==='0')jp3.push([slot,slot+1]);
+  });
+  return {cpu,role,dual,fixed,valid,
+    jp1:valid&&cpu.bus===66?[[3,5],[4,6]]:[],
+    jp2:valid?(role==='Y'?[[2,3]]:[[1,2]]):[], jp3};
+}
+function review(cfg,actual,high,vrm) {
+  if(!cfg.valid)return ['stop','Выберите подтверждённый профиль процессора.'];
+  const c=cfg.cpu,errors=[],pending=[];
+  if(c.bus===60)errors.push('Для штатной частоты требуется 60 МГц. У JP1 этого режима нет.');
+  if(high==='0')errors.push('VID4 = 0 выбирает другой диапазон напряжений.');
+  else if(high!=='1')pending.push('подтяжку VID4 до 1');
+  if(!actual)pending.push('код процессора');
+  else if(!/^[01]{4}$/.test(actual))errors.push('Введите ровно четыре бита VID.');
+  else if(actual!==c.vid)errors.push('Получен код '+actual+' ('+voltage(actual)+'), профиль ожидает '+c.vid+'. Сверьте маркировку CPU и распиновку. Не обходите расхождение ручным VID.');
+  if(vrm==='shared')errors.push('Общий VRM требует отдельной проверки суммарного тока, VID обоих слотов и переходных нагрузок.');
+  else if(vrm==='bad')errors.push('Параметры VRM не соответствуют профилю.');
+  else if(vrm!=='ok')pending.push('напряжение и ток VRM');
+  if(errors.length)return ['stop','Не включайте питание. '+errors.join(' ')];
+  if(pending.length)return ['care','До запуска проверьте '+pending.join(', ')+'.'];
+  return ['','По введённым данным код VID совпадает. Сверка не подтверждает работу регулятора под нагрузкой или запуск системы.'];
+}
+const $=id=>document.getElementById(id);
+const svg=(tag,attrs,body='')=>'<'+tag+' '+Object.entries(attrs).map(([k,v])=>k+'="'+v+'"').join(' ')+'>'+body+'</'+tag+'>';
+const rect=(x,y,width,height,fill,rx=0,stroke='none',sw=1)=>svg('rect',{x,y,width,height,fill,rx,stroke,'stroke-width':sw});
+const circle=(cx,cy,r,fill)=>svg('circle',{cx,cy,r,fill});
+const label=(x,y,text,size=13,fill='#213d51',weight=600)=>svg('text',{x,y,'font-size':size,'font-weight':weight,'text-anchor':'middle',fill},text);
+const headers={
+  jp1:{cols:2, rows:3,head:['BSEL1','BSEL0'],labels:['NC','BSEL','GND'],x:47.15,y:279.66},
+  jp2:{cols:3, rows:1,head:['BR1#','SLOT','BR3#'],labels:[],x:254,y:337.8},
+  jp3:{cols:3, rows:4,head:['CPU','SLOT','GND'],labels:['VID3','VID2','VID1','VID0'],x:457.28,y:266.64}
+};
+function pins(key,pairs,small=false) {
+  const h=headers[key],step=small?10.16:38,dx=small?step:56;
+  const firstX=small?h.x-(h.cols-1)*step/2:(h.cols===2?108:76);
+  const firstY=small?h.y-(h.rows-1)*step/2:44;
+  const pos=n=>[firstX+((n-1)%h.cols)*dx,firstY+Math.floor((n-1)/h.cols)*step];
+  let art='';
+  if(!small){
+    h.head.forEach((v,i)=>art+=label(firstX+i*dx,14,v,12));
+    h.labels.forEach((v,i)=>art+=label(firstX-49,firstY+i*step+4,v,12,'#51677a'));
+  }
+  const size=small?9:33;
+  const spanX=(h.cols-1)*dx,spanY=(h.rows-1)*step;
+  art+=rect(firstX-size/2-3,firstY-size/2-3,spanX+size+6,spanY+size+6,small?'#0a2e32':'#e7f0f3',small?3:8);
+  for(const [a,b] of pairs){
+    const [x,y]=pos(a),[u,v]=pos(b);
+    art+=rect(x-size/2,y-size/2,u-x+size,v-y+size,small?'#69f3dd':'#007165',small?2:7,small?'#aefff3':'#055851',small ? 0.6 : 1.5);
+  }
+  for(let n=1;n<=h.rows*h.cols;n++){
+    const [x,y]=pos(n),on=pairs.some(pair=>pair.includes(n));
+    art+=circle(x,y,small?2.7:12,small?(on?'#08382f':'#fbcd74'):(on?'#fff':'#a47d43'));
+    if(!small){
+      art+=circle(x,y,10.5,on?'#006459':'#ffe5b0');
+      art+=label(x,y+4.7,n,13.8,on?'#fff':'#493416',700);
+    }
+  }
+  art+=circle(firstX-(small?8:18),firstY-(small?8:17),small?2.1:3.4,small?'#fff':'#ad293c');
+  if(small)return art;
+  const description=key.toUpperCase()+' · '+(pairs.length?'замкнуть '+pairsText(pairs):'положение не задано');
+  return svg('svg',{viewBox:'0 0 228 '+(firstY+spanY+25),role:'img','aria-label':description},art);
+}
+function drawMap(cfg){
+  let art='<defs><pattern id="dots" patternUnits="userSpaceOnUse" width="10.16" height="10.16"><circle cx="5.08" cy="5.08" r="2.5" fill="#6b898c"/></pattern></defs>';
+  art+=svg('path',{d:'M16 2H492V160Q477 169 492 176H506V378H309V344Q305 337 301 344V378H2V176H16Q31 169 16 160Z',fill:'#0d534e',stroke:'#083f40','stroke-width':2});
+  for(let i=0;i<121;i++)art+=rect(5+4.065*i+(i>=73?9:0),356,3.1,20,'#f2bc59',.5);
+  art+=rect(102,32,316,262,'#dae6e4',5,'#092f39',2)+rect(116,44,290,237,'url(#dots)',2);
+  art+=rect(154,100,214,127,'#eaf1ee',3,'#9ab2b4')+rect(116,19,287,8,'#98acac',4);
+  art+=label(261,157,'Socket 8',25)+label(261,185,'Pentium Pro',17,'#4a686c');
+  art+=label(60,44,'S8S1',19,'#e5fff6')+label(60,66,'J3R',16,'#a4d6c9');
+  art+=label(80,342,'Slot 1',16,'#f8fffc');
+  art+=label(460,217,'J1 ×',16,'#ffe3cb')+circle(455,234,4,'#fdd1a1')+circle(465,234,4,'#fdd1a1');
+  for(const [id,h] of Object.entries(headers)){
+    const mid=id==='jp2',x=mid?168:h.x-35,y=mid?319:h.y-28;
+    const body=svg('rect',{x,y,width:mid?120:70,height:mid?34:77,rx:7,fill:'#127068',stroke:'#79cac0','stroke-width':1.3,class:'hotspot'})+
+      pins(id,cfg[id],true)+label(mid?201:h.x,mid?342:h.y+41,id.toUpperCase(),18,'white',700);
+    art+=svg('g',{role:'button',tabindex:0,'data-jp':id,'aria-label':'К схеме '+id.toUpperCase()},body);
+  }
+  $('locator').innerHTML=svg('svg',{viewBox:'0 0 508 380','aria-label':'Колодки JP1 слева, JP2 снизу, JP3 справа'},art);
+  for(const node of $('locator').querySelectorAll('[data-jp]')){
+    node.onclick=()=>$(node.dataset.jp).focus();
+    node.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();node.onclick()}};
+  }
+}
+const controls=['cpu','role','mode'].map($);
+const profileName=c=>'Pentium Pro '+c.mhz+' МГц · '+c.l2;
+function table() {
+  for(const c of profiles) {
+    $('cpu').add(new Option(profileName(c),c.id));
+    const tr=$('table').insertRow();
+    const btn=document.createElement('button');
+    btn.textContent=c.mhz+' / '+c.l2;
+    btn.onclick=()=>{$('cpu').value=c.id;refresh(true);$('cpu').focus();window.scrollTo(0,0)};
+    tr.insertCell().append(btn);
+    for(const value of [clock(c)+' × '+fmt(c.ratio),c.vid,voltage(c.vid),fmt(c.amps)+' А',c.bus===66?'3–5, 4–6':'нет 60 МГц']){
+      tr.insertCell().textContent=value;
+    }
+  }
+  $('cpu').add(new Option('Pentium II OverDrive · вне профилей','od'));
+}
+function card(key,pairs,title,note,empty='Выберите CPU'){
+  const section=$(key);
+  section.classList.toggle('blocked',!pairs.length&&!!$('cpu').value);
+  section.querySelector('h3').textContent=title;
+  section.querySelector('.diagram').innerHTML=pins(key,pairs);
+  section.querySelector('.pairs').textContent=pairsText(pairs)||empty;
+  section.querySelector('p').textContent=note;
+}
+function guide(cfg){
+  const c=cfg.cpu;
+  const overdrive=$('cpu').value==='od';
+  const notices=[];
+  let tone='',status='';
+  if(!cfg.valid){
+    status=overdrive?'Нет проверенной схемы для OverDrive.':'Сначала выберите процессор.';
+    notices.push(overdrive?'Параметры Pentium Pro не применяйте. Проверьте питание, VID и поддержку модели отдельно.':'Найдите частоту и объём L2 на корпусе. Пока показана только нумерация выводов.');
+    if(overdrive)tone='stop';
+  }else if(c.bus===60){
+    status='Стоп · нет режима 60 МГц.';
+    notices.push('JP1 не задаёт штатные 60 МГц. При 66,67 МГц и этом множителе получится около '+Math.round(66.667*c.ratio)+' МГц. 440BX штатно рассчитан на 66/100 МГц. JP2 и JP3 показаны только для справки.');
+    tone='stop';
+  }else{
+    status='Схема для сверки · '+(cfg.dual?'слот '+cfg.role:'один CPU')+'.';
+    notices.push('Проверьте VID4 = 1 и поддержку '+voltage(c.vid)+' материнской платой.');
+    notices.push('На адаптер нужно '+(cfg.jp1.length+cfg.jp2.length+cfg.jp3.length)+' шунтов с шагом 2,54 мм.');
+    if(c.id==='200-1m')notices.push('Вариант 1 Intel требует до 15 А на процессор. Не применяйте вариант 2 без отдельной проверки питания.');
+    if(cfg.dual)notices.push('Уточните роли слотов по BREQ0# и питание каждого CPU. Для второго адаптера смените роль.');
+    if(cfg.fixed)notices.push('Фиксированный код отключает передачу VID от CPU. Сначала сверьте все четыре бита.');
+    tone='care';
+  }
+  $('notice').className=tone;
+  const title=document.createElement('b');
+  title.textContent=status;
+  $('notice').replaceChildren(title,document.createTextNode(' '+notices.join(' ')));
+  $('metrics').hidden=!cfg.valid;
+  $('review').hidden=!cfg.valid;
+  $('dual').hidden=!cfg.dual||!cfg.valid;
+  $('printTitle').textContent=controls.map(el=>el.selectedOptions[0].text).join('  /  ');
+  $('mode').disabled=!cfg.valid;
+  $('role').disabled=!cfg.valid;
+  drawMap(cfg);
+  if(!cfg.valid){
+    const empty=overdrive?'Не определено':'Выберите CPU';
+    card('jp1',[],'BSEL1 · BSEL0','Шунты ставят вдоль столбцов. Множитель задаёт материнская плата.',empty);
+    card('jp2',[],'BR1# · BR3#','Середина идёт к B75 слота. Для пары проверьте роль каждого слота.',empty);
+    card('jp3',[],'VID3 → VID0','Строки читаются сверху вниз. Все четыре бита передаются в режиме AUTO.',empty);
+    return;
+  }
+  $('metrics').innerHTML=[
+    ['Шина, МГц',clock(c)],['Множитель на плате','× '+fmt(c.ratio)],
+    ['VID3…0 · ожидается',c.vid+' · '+voltage(c.vid)],
+    ['VCCP у сокета',c.vid==='0100'?'2,945–3,255 В':'3,135–3,465 В'],
+    ['ICCP макс. на CPU',fmt(c.amps)+' А']
+  ].map(([name,value])=>'<div class="metric"><small>'+name+'</small><b>'+value+'</b></div>').join('');
+  card('jp1',cfg.jp1,c.bus===60?'Нужно 60 МГц':'66 МГц · NORMAL',c.bus===60?'Пустая схема означает отсутствие настройки. Снятие шунтов не даёт 60 МГц.':'Два вертикальных шунта внизу. Обе линии BSEL на GND. На материнской плате задайте × '+fmt(c.ratio)+'.','Нет положения');
+  const y=cfg.role==='Y';
+  card('jp2',cfg.jp2,(y?'DUAL':'NORMAL')+(cfg.dual?' · слот '+cfg.role:''),
+    (y?'Вправо, к BR3# (U9).':'Влево, к BR1# (W3).')+(cfg.dual?(y?' На X соедините 1–2.':' На Y соедините 2–3.'):' Для одиночного запуска используйте основной слот.'));
+  card('jp3',cfg.jp3,cfg.fixed?'Вручную · '+voltage(c.vid):'AUTO · 4 шунта',
+    cfg.fixed?'В строках с битом 0 соедините SLOT и GND. Строку '+(c.vid==='0010'?'VID1':'VID2')+' оставьте пустой. Снимите все шунты CPU–SLOT.':'Все четыре левые пары CPU–SLOT. Столбец GND свободен. Два верхних шунта не передают весь код.');
+  for(const r of ['X','Y'])$('show'+r).setAttribute('aria-pressed',cfg.role===r);
+  $('vrmOk').textContent=cfg.dual?'Два независимых VRM проверены':'Напряжение и ток проверены';
+}
+const readConfig=()=>configuration(...controls.map(el=>el.value));
+function feedback(){
+  const cfg=readConfig();
+  const [tone,text]=review(cfg,$('actual').value.trim(),$('high').value,$('vrm').value);
+  $('feedback').textContent=text;
+  $('feedback').className=tone;
+  $('conflict').hidden=tone!=='stop'||!cfg.valid||cfg.cpu.bus===60;
+}
+function resetChecks(){
+  for(const id of ['actual','high','vrm'])$(id).value='';
+  feedback();
+}
+function refresh(changeCpu=false){
+  if(changeCpu)$('mode').value='auto';
+  if(!$('cpu').value||$('cpu').value==='od')$('role').value='single';
+  guide(readConfig());
+  resetChecks();
+}
+$('cpu').onchange=()=>refresh(true);
+$('role').onchange=()=>refresh();
+$('mode').onchange=()=>{guide(readConfig());feedback()};
+for(const r of ['X','Y'])$('show'+r).onclick=()=>{$('role').value=r;refresh();$('jp2').focus()};
+$('actual').oninput=feedback;
+$('high').onchange=$('vrm').onchange=feedback;
+$('clear').onclick=resetChecks;
+$('print').onclick=()=>window.print();
+table();
+refresh(true);
+</script>
+</body></html>
