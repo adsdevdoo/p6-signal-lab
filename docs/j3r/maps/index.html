@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#102c40">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Интерактивные карты S8S1 J3R на одной странице. Монтаж деталей, настройка JP1–JP3 и проверка платы после пайки.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self'; script-src 'sha256-hQzmpVm+XqMr0coMqi3cPe+mJ1w70XXptuNl9C9ikx0='; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Интерактивные карты S8S1 J3R на одной странице. Монтаж, настройка JP1–JP3, контрольные точки и список компонентов на одну и пять плат.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self'; script-src 'sha256-sQGv/6g8YZSNONZ+vS2px65dQdqlLRoX2ePSNpRQa9U='; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Карты J3R · P6 Signal Lab</title>
 <style>
 *{box-sizing:border-box}
@@ -35,12 +35,12 @@ main{flex:1;min-height:0}
 section,iframe{display:block;width:100%;height:100%;border:0}
 section:focus-visible{outline:3px solid #177675;outline-offset:-3px}
 noscript{padding:30px;line-height:2}noscript a{color:#00675e;text-decoration:underline}
-@media(max-width:1080px){
+@media(max-width:1200px){
  header{gap:9px;padding-inline:12px}h1{font-size:18px}
  [role=tab]{gap:6px;padding:9px;font-size:14px}
  .tools{gap:10px;min-width:189px}
 }
-@media(max-width:930px){
+@media(max-width:1060px){
  header{flex-wrap:wrap;gap:7px;padding:8px 12px 0}
  nav{order:3;width:100%;gap:2px}
  [role=tab]{min-height:45px;flex:auto}
@@ -55,8 +55,12 @@ noscript{padding:30px;line-height:2}noscript a{color:#00675e;text-decoration:und
  [role=tab]{padding:7px 3px;min-height:44px;gap:5px;font-size:13px}
  [role=tab] svg{width:17px;height:17px}
 }
-@media(max-width:460px){[role=tab] svg,.labName,.single span{display:none}.single{font-size:19px;padding:0 3px}}
-@media(max-width:360px){[role=tab]{font-size:12px}.brand a{font-size:12px}h1{font-size:15px}}
+@media(max-width:540px){
+ nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+ [role=tab]{min-height:38px;padding:5px 2px}
+}
+@media(max-width:460px){.labName,.single span{display:none}.single{font-size:19px;padding:0 3px}}
+@media(max-width:380px){[role=tab] svg{display:none}[role=tab]{font-size:12px}.brand a{font-size:12px}h1{font-size:15px}}
 @media print{header{display:none}body,main,section,iframe{height:auto}}
 </style>
 </head>
@@ -67,6 +71,7 @@ noscript{padding:30px;line-height:2}noscript a{color:#00675e;text-decoration:und
 <a href="#assembly" id="tab-assembly" role="tab" aria-controls="panel-assembly" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>Монтаж</a>
 <a href="#jumpers" id="tab-jumpers" role="tab" aria-controls="panel-jumpers" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="13" height="7" rx="3"/><rect x="9" y="14" width="13" height="7" rx="3"/><path d="M6 6.5h.3m4.6 0h.3M13 17.5h.3m4.6 0h.3"/><circle cx="20" cy="6.5" r="1.6"/><circle cx="4" cy="17.5" r="1.6"/></svg>Перемычки</a>
 <a href="#testpoints" id="tab-testpoints" role="tab" aria-controls="panel-testpoints" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h5l3-10 4 18 3-8h5"/></svg>Контрольные точки</a>
+<a href="#bom" id="tab-bom" role="tab" aria-controls="panel-bom" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Компоненты</a>
 </nav>
 <div class="tools">
 <select id="board" aria-label="Номер платы для монтажа и контрольных точек" autocomplete="off">
@@ -76,7 +81,7 @@ noscript{padding:30px;line-height:2}noscript a{color:#00675e;text-decoration:und
 </div>
 </header>
 <noscript>Для вкладок нужен JavaScript. Отдельные страницы доступны по ссылкам
-<a href="../assembly/">Монтаж</a> · <a href="../jumpers/">Перемычки</a> · <a href="../">Контрольные точки</a>.</noscript>
+<a href="../assembly/">Монтаж</a> · <a href="../jumpers/">Перемычки</a> · <a href="../">Контрольные точки</a> · <a href="../bom/">Компоненты</a>.</noscript>
 <main>
 <section id="panel-assembly" role="tabpanel" aria-labelledby="tab-assembly" tabindex="0" hidden>
 <iframe title="Монтаж обеих сторон J3R" src="../assembly/"></iframe>
@@ -86,6 +91,9 @@ noscript{padding:30px;line-height:2}noscript a{color:#00675e;text-decoration:und
 </section>
 <section id="panel-testpoints" role="tabpanel" aria-labelledby="tab-testpoints" tabindex="0" hidden>
 <iframe title="Контрольные точки и журнал измерений J3R" src="../"></iframe>
+</section>
+<section id="panel-bom" role="tabpanel" aria-labelledby="tab-bom" tabindex="0" hidden>
+<iframe title="Компоненты J3R на одну и пять плат" src="../bom/"></iframe>
 </section>
 </main>
 <script>
@@ -105,7 +113,7 @@ function selectTab() {
     tab.tabIndex = active ? 0 : -1;
     panels[i].hidden = !active;
   });
-  board.hidden = tabs[index].hash === '#jumpers';
+  board.hidden = ['#jumpers', '#bom'].includes(tabs[index].hash);
   standalone.href = frames[index].getAttribute('src');
   document.title = tabs[index].textContent.trim() + ' · Карты J3R';
   if (focusTab) tabs[index].focus();

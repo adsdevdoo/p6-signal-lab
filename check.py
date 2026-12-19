@@ -2,6 +2,7 @@
 from base64 import b64encode
 from hashlib import sha256
 from pathlib import Path
+import json
 import subprocess
 import re
 from html.parser import HTMLParser
@@ -19,7 +20,8 @@ guide = {
     "docs/j3r/assembly/J3R-front.png": "7f23aa412a6047a25a0c487cc6598d4fced0aa880d828ecc47529e48dcc3c01d",
     "docs/j3r/assembly/J3R-back.png": "8c294b5a4df645e7302f5bb1fed057935780e0818575985b8906afa185ee4a22",
     "docs/j3r/jumpers/index.html": "879656b3f186d1f1fef650f343f473805bdeb58f14a7273307e8b9c4b0514fd5",
-    "docs/j3r/maps/index.html": "aad00e9617662571f61d2841d7092af8afa81951383e6ef7d56ffa2452966732",
+    "docs/j3r/maps/index.html": "46a8bffb40eb1013153f32c8cb11913298165e59e529bae2dfb1121c812838c1",
+    "docs/j3r/bom/index.html": "8596ce22c17d7efa5a7167a40d0513a780b5c686839177ac383b6043c0544b10",
 }
 guide_paths = {"j3r/", "j3r/assembly/", "j3r/jumpers/", "j3r/maps/"}
 expected = set(guide) | {"README.md", "check.py", "test-models.cjs", "test-jumpers.cjs"} | {"docs/"+name for name in public}
@@ -105,9 +107,45 @@ check_guide("j3r/jumpers", {"cpu", "role", "mode", "jp1", "jp2", "jp3", "locator
     "https://www.kentie.net/article/deskproupgrade/vrm8.2.pdf#page=9",
     "https://www.synthmind.com/29063401.pdf#page=68",
 })
+check_guide("j3r/bom", {"query", "matches", "csv", "print", "smd", "tht", "dnp", "pcb"}, {"../../", "../maps/#bom"})
+
+# Reconcile the ranges and both quantity columns against the independent assembly map.
+assembly = (base/"docs/j3r/assembly/index.html").read_text(encoding="utf-8")
+positions = json.loads(assembly.split("const data=")[1].split(", colors=")[0])
+bom = (base/"docs/j3r/bom/index.html").read_text(encoding="utf-8")
+seen = set()
+for group, expected_count in {"smd": 141, "tht": 4, "dnp": 0, "pcb": 0}.items():
+    block = bom.split(f'<tbody id="{group}">')[1].split('</tbody>')[0]
+    subtotal = 0
+    for kind, row in re.findall(r'<tr data-kind="(\w+)">(.*?)</tr>', block, re.S):
+        cells = re.findall(r'<td[^>]*>([^<]*)</td>', row)
+        assert len(cells) == 6
+        count = 0
+        for side, ranges in zip("FB", cells[2:4]):
+            if ranges == "—":
+                continue
+            for span in ranges.split(", "):
+                prefix, first, last = re.fullmatch(r"([A-Z_]+)(\d+)(?:–(\d+))?", span).groups()
+                for number in range(int(first), int(last or first) + 1):
+                    ref = prefix + str(number).zfill(len(first))
+                    pos = positions[ref]
+                    assert ref not in seen and pos["k"] == kind, ref
+                    assert pos["s"] in (side, "*") and pos["fitted"] == (group == "smd"), ref
+                    assert group == ("smd" if pos["fitted"] else "tht" if kind in {"SOCKET8","JP"}
+                                     else "dnp" if kind == "DNP" else "pcb"), ref
+                    seen.add(ref)
+                    count += group in {"smd", "tht"}
+        assert cells[-2:] == [str(count), str(count*5)], row
+        subtotal += count
+    assert subtotal == expected_count
+    assert re.findall(r'<td class="qty"[^>]*>(\d+)</td>', block)[:2] == [str(subtotal),str(5*subtotal)]
+assert seen == positions.keys() and len(seen) == 154
+assert "145 деталей" in bom and "725 деталей" in bom
+print("Verified", len(seen), "J3R positions, 145 / 725 parts")
+
 check_guide("j3r/maps", {
-    "tab-assembly", "tab-jumpers", "tab-testpoints",
-    "panel-assembly", "panel-jumpers", "panel-testpoints", "board", "standalone",
-}, {"../../", "#assembly", "#jumpers", "#testpoints", "../assembly/", "../jumpers/", "../"},
-    frames=("../assembly/", "../jumpers/", "../"))
+    "tab-assembly", "tab-jumpers", "tab-testpoints", "tab-bom",
+    "panel-assembly", "panel-jumpers", "panel-testpoints", "panel-bom", "board", "standalone",
+}, {"../../", "#assembly", "#jumpers", "#testpoints", "#bom", "../bom/", "../assembly/", "../jumpers/", "../"},
+    frames=("../assembly/", "../jumpers/", "../", "../bom/"))
 print("Verified", len(files), "files and", len(ids), "lab IDs")
